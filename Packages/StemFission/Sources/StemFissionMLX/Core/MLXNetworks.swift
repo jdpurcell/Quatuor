@@ -24,7 +24,9 @@ actor MLXNetworks: ChunkSeparating {
         encoder = try AudioEncoder(WeightScope(contentsOf: folder.appendingPathComponent("encoder.safetensors"), type: type), shape: model.encoder)
         networks = try plan.networks.map { network in
             let scope = try WeightScope(contentsOf: folder.appendingPathComponent(network.file + ".safetensors"), type: type)
-            return (network.stems, try Separator(scope, shape: model.shape, features: model.encoder.depth + 1))
+            let separator = try Separator(scope, shape: model.shape, features: model.encoder.depth + 1,
+                                          compileLayers: model == .small && precision == .half)
+            return (network.stems, separator)
         }
     }
 
@@ -49,10 +51,18 @@ actor MLXNetworks: ChunkSeparating {
 
     /// Freed buffers are handed back during a song and after it, rather than hoarded.
     nonisolated func begin() -> @Sendable () -> Void {
-        let limit = Memory.cacheLimit
-        Memory.cacheLimit = 1 << 30
+        let cache = Memory.cacheLimit
+        let memory = Memory.memoryLimit
+        if model == .small && precision == .half {
+            // Limit queued GPU work separately from buffers retained for reuse.
+            Memory.memoryLimit = min(memory, 1536 << 20)
+            Memory.cacheLimit = min(cache, 256 << 20)
+        } else {
+            Memory.cacheLimit = 1 << 30
+        }
         return {
-            Memory.cacheLimit = limit
+            Memory.memoryLimit = memory
+            Memory.cacheLimit = cache
             Memory.clearCache()
         }
     }

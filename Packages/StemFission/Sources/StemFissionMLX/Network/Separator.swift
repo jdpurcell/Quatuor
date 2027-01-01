@@ -25,19 +25,25 @@ struct Separator {
     private let decoder: SpectralDecoder
     private let passEmbedding: MLXArray?
     private let adapters: [Adapter]
-    private let layers: [AxialLayer]
+    private let layers: [(MLXArray) -> MLXArray]
+    private let compileLayers: Bool
     private let halve: [Halving]
     private let double: [Dense]
 
-    init(_ scope: WeightScope, shape: SeparatorShape, features: Int) throws {
+    init(_ scope: WeightScope, shape: SeparatorShape, features: Int, compileLayers: Bool) throws {
         self.shape = shape
+        self.compileLayers = compileLayers
         (inputs, outputs) = (shape.sources, shape.outputs)
         let width = shape.width, channels = 2 * Self.channels * inputs
         encoder = try SpectralEncoder(scope["encoder"], shape: shape, channels: channels)
         decoder = try SpectralDecoder(scope["decoder"], shape: shape, channels: channels * outputs)
         passEmbedding = shape.refines ? try scope.tensor("pass_embedding", shape.refinementPasses, width) : nil
         adapters = try (0...shape.strides.count).map { try Adapter(scope["adapters"][$0], layers: features, width: width) }
-        layers = try shape.strides.indices.map { try AxialLayer(scope["layers"][$0], shape: shape) }
+        // Every window is padded to the same shape, so each layer reuses one graph.
+        layers = try shape.strides.indices.map {
+            let layer = try AxialLayer(scope["layers"][$0], shape: shape)
+            return compileLayers ? MLX.compile(inputs: [], layer.callAsFunction) : layer.callAsFunction
+        }
         let levels = (shape.strides.max() ?? 1).trailingZeroBitCount
         halve = try (0..<levels).map { try Halving(scope["downsample"][$0], width) }
         double = try (0..<levels).map { try Dense(scope["upsample"][$0]["proj"], width, width) }
@@ -108,7 +114,8 @@ struct Separator {
             }
             step = next
             x = hinted(layer(x), hints[index + 1])
-            eval(x)
+            // Compiled layers can stay queued until the decoder needs their result.
+            if !compileLayers || index == layers.count - 1 { eval(x) }
         }
         return decoder(x)
     }

@@ -64,7 +64,13 @@ struct ChannelConvolution {
     }
 
     func callAsFunction(_ x: MLXArray) -> MLXArray {
-        conv1d(x, weight, stride: stride, padding: weight.dim(1) / 2, groups: weight.dim(0)) + bias
+        // Explicit padding lets MLX use a faster depthwise kernel for the nine-tap filters.
+        let radius = weight.dim(1) / 2
+        if weight.dim(1) == 9 {
+            let extended = padded(x, widths: [0, [radius, radius], 0])
+            return conv1d(extended, weight, stride: stride, groups: weight.dim(0)) + bias
+        }
+        return conv1d(x, weight, stride: stride, padding: radius, groups: weight.dim(0)) + bias
     }
 }
 

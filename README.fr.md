@@ -19,7 +19,7 @@ App macOS native de séparation de stems — isole voix, batterie, basse et autr
 - **Lecture multipiste synchronisée** — tous les stems au pas via `AVAudioEngine`, démarrés sur la même heure hôte.
 - **Mute / solo / volume** par stem — karaoké instantané : coupe la voix et chante dessus.
 - **Vue waveform** avec progression live et clic pour naviguer, **export MP3, WAV et FLAC** (un stem, tous les stems ou le mix actuel). Le format choisi est mémorisé entre les lancements.
-- **Mémoire** — MLX limite son cache à 1 Gio pendant le traitement et libère le modèle et le cache après la séparation.
+- **Mémoire** — MLX limite son cache à 256 Mio pendant le traitement et libère le modèle et le cache après la séparation.
 - Anglais et français, selon la langue du système.
 
 | Prêt à séparer | Séparation |

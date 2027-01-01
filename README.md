@@ -19,7 +19,7 @@ A native macOS app for audio stem separation — isolate vocals, drums, bass and
 - **Synchronised multi-track playback** — all stems in lock-step via `AVAudioEngine`, started on the same host time.
 - **Mute / solo / volume** per stem — instant karaoke: mute the vocals and sing along.
 - **Waveform view** with live progress and click-to-seek, **MP3, WAV and FLAC export** (single stem, batch, or the current mix). The export format is remembered between launches.
-- **MLX** limits its buffer cache to 1 GiB during inference. The app releases the model and cache after separation.
+- **MLX** limits its buffer cache to 256 MiB during inference. The app releases the model and cache after separation.
 - English and French, following the system language.
 
 | Ready to separate | Separating |

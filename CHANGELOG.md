@@ -6,6 +6,13 @@ Versioning: [SemVer](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [1.5.1] — 2027-01-01
+
+### Changed
+- Vendored Stem Fission as a local Swift package and optimized MLX inference
+  to speed up separation and reduce peak memory use. All four stems matched
+  the previous release byte for byte on the benchmark track.
+
 ## [1.5.0] — 2026-12-31
 
 ### Changed
@@ -119,7 +126,8 @@ Stem, with another bundle identifier: Quatuor installs beside Stem, not over it.
 ### Fixed
 - A crash at the end of some MP3 files; temporary WAV files are cleaned up (1.2.0).
 
-[Unreleased]: https://github.com/gwenn-ha-dev/Quatuor/compare/v1.5.0...HEAD
+[Unreleased]: https://github.com/gwenn-ha-dev/Quatuor/compare/v1.5.1...HEAD
+[1.5.1]: https://github.com/gwenn-ha-dev/Quatuor/compare/v1.5.0...v1.5.1
 [1.5.0]: https://github.com/gwenn-ha-dev/Quatuor/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/gwenn-ha-dev/Quatuor/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/gwenn-ha-dev/Quatuor/releases/tag/v1.3.0
