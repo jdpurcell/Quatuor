@@ -162,7 +162,7 @@
 			mainGroup = E48562CE2FAA0C9F00AE0E92;
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
-				E40410A42FAA14F00065468D /* XCRemoteSwiftPackageReference "swift-stem-fission" */,
+				E40410A42FAA14F00065468D /* XCLocalSwiftPackageReference "Packages/StemFission" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = E48562D82FAA0C9F00AE0E92 /* Products */;
@@ -511,26 +511,22 @@
 		};
 /* End XCConfigurationList section */
 
-/* Begin XCRemoteSwiftPackageReference section */
-		E40410A42FAA14F00065468D /* XCRemoteSwiftPackageReference "swift-stem-fission" */ = {
-			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/arraypress/swift-stem-fission";
-			requirement = {
-				kind = revision;
-				revision = aefc0099d514ff6b44b62f1eb44c1532ca43a19c;
-			};
+/* Begin XCLocalSwiftPackageReference section */
+		E40410A42FAA14F00065468D /* XCLocalSwiftPackageReference "Packages/StemFission" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/StemFission;
 		};
-/* End XCRemoteSwiftPackageReference section */
+/* End XCLocalSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
 		E40410A52FAA14F00065468D /* StemFissionMLX */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = E40410A42FAA14F00065468D /* XCRemoteSwiftPackageReference "swift-stem-fission" */;
+			package = E40410A42FAA14F00065468D /* XCLocalSwiftPackageReference "Packages/StemFission" */;
 			productName = StemFissionMLX;
 		};
 		D61AF1B52FAA14F00065468D /* StemFission */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = E40410A42FAA14F00065468D /* XCRemoteSwiftPackageReference "swift-stem-fission" */;
+			package = E40410A42FAA14F00065468D /* XCLocalSwiftPackageReference "Packages/StemFission" */;
 			productName = StemFission;
 		};
 /* End XCSwiftPackageProductDependency section */

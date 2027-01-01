@@ -1,5 +1,5 @@
 {
-  "originHash" : "b433b2c557612ce251c6ccf1aafb5afc195adbec14d9bc5c267639664c0b67c3",
+  "originHash" : "ac8d77689e3a16e341d44bfbcc1d5b3faa5c55ad2cdf13b5f1bac9f967622ffd",
   "pins" : [
     {
       "identity" : "mlx-swift",
@@ -17,14 +17,6 @@
       "state" : {
         "revision" : "0c0290ff6b24942dadb83a929ffaaa1481df04a2",
         "version" : "1.1.1"
-      }
-    },
-    {
-      "identity" : "swift-stem-fission",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/arraypress/swift-stem-fission",
-      "state" : {
-        "revision" : "aefc0099d514ff6b44b62f1eb44c1532ca43a19c"
       }
     }
   ],
