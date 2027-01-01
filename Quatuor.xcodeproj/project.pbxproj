@@ -7,7 +7,6 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		E40410A62FAA14F00065468D /* StemFissionMLX in Frameworks */ = {isa = PBXBuildFile; productRef = E40410A52FAA14F00065468D /* StemFissionMLX */; };
 		D61AF1B62FAA14F00065468D /* StemFission in Frameworks */ = {isa = PBXBuildFile; productRef = D61AF1B52FAA14F00065468D /* StemFission */; };
 		E4A1C0022FAA00010065468D /* AppIcon.icns in Resources */ = {isa = PBXBuildFile; fileRef = E4A1C0012FAA00010065468D /* AppIcon.icns */; };
 /* End PBXBuildFile section */
@@ -47,7 +46,6 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				E40410A62FAA14F00065468D /* StemFissionMLX in Frameworks */,
 				D61AF1B62FAA14F00065468D /* StemFission in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -102,7 +100,6 @@
 			);
 			name = Quatuor;
 			packageProductDependencies = (
-				E40410A52FAA14F00065468D /* StemFissionMLX */,
 				D61AF1B52FAA14F00065468D /* StemFission */,
 			);
 			productName = Quatuor;
@@ -271,7 +268,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
-				MACOSX_DEPLOYMENT_TARGET = 26.4;
+				MACOSX_DEPLOYMENT_TARGET = 27.0;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
@@ -327,7 +324,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
-				MACOSX_DEPLOYMENT_TARGET = 26.4;
+				MACOSX_DEPLOYMENT_TARGET = 27.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				SDKROOT = macosx;
@@ -359,12 +356,12 @@
 				ENABLE_USER_SELECTED_FILES = readwrite;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Resources/Info.plist;
-				INFOPLIST_KEY_NSHumanReadableCopyright = "© 2026 gwenn-ha-dev";
+				INFOPLIST_KEY_NSHumanReadableCopyright = "© 2026-2027 gwenn-ha-dev and jdpurcell";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 1.5.1;
+				MARKETING_VERSION = 1.6.0;
 				SWIFT_TREAT_WARNINGS_AS_ERRORS = YES;
 				PRODUCT_BUNDLE_IDENTIFIER = dev.gwennha.Quatuor;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -402,12 +399,12 @@
 				ENABLE_USER_SELECTED_FILES = readwrite;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Resources/Info.plist;
-				INFOPLIST_KEY_NSHumanReadableCopyright = "© 2026 gwenn-ha-dev";
+				INFOPLIST_KEY_NSHumanReadableCopyright = "© 2026-2027 gwenn-ha-dev and jdpurcell";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 1.5.1;
+				MARKETING_VERSION = 1.6.0;
 				SWIFT_TREAT_WARNINGS_AS_ERRORS = YES;
 				PRODUCT_BUNDLE_IDENTIFIER = dev.gwennha.Quatuor;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -436,8 +433,8 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
-				MACOSX_DEPLOYMENT_TARGET = 26.4;
-				MARKETING_VERSION = 1.5.1;
+				MACOSX_DEPLOYMENT_TARGET = 27.0;
+				MARKETING_VERSION = 1.6.0;
 				SWIFT_TREAT_WARNINGS_AS_ERRORS = YES;
 				PRODUCT_BUNDLE_IDENTIFIER = dev.gwennha.QuatuorTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -465,8 +462,8 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
-				MACOSX_DEPLOYMENT_TARGET = 26.4;
-				MARKETING_VERSION = 1.5.1;
+				MACOSX_DEPLOYMENT_TARGET = 27.0;
+				MARKETING_VERSION = 1.6.0;
 				SWIFT_TREAT_WARNINGS_AS_ERRORS = YES;
 				PRODUCT_BUNDLE_IDENTIFIER = dev.gwennha.QuatuorTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -519,11 +516,6 @@
 /* End XCLocalSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
-		E40410A52FAA14F00065468D /* StemFissionMLX */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = E40410A42FAA14F00065468D /* XCLocalSwiftPackageReference "Packages/StemFission" */;
-			productName = StemFissionMLX;
-		};
 		D61AF1B52FAA14F00065468D /* StemFission */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = E40410A42FAA14F00065468D /* XCLocalSwiftPackageReference "Packages/StemFission" */;

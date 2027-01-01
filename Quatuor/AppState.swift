@@ -10,7 +10,7 @@ final class AppState {
         case idle
         case loading(fileName: String)
         case loaded(LoadedSource)
-        case downloading(progress: ModelDownloadProgress)
+        case downloading(SeparationModel)
         case processing(progress: Double)
         case done(SeparationResult)
         case failed(String)
@@ -24,7 +24,20 @@ final class AppState {
         }
     }
 
+    private var separationTask: Task<SeparationResult, Error>?
+
+    var isCancelling: Bool {
+        guard case .processing = phase else { return false }
+        return separationTask == nil
+    }
+
+    func cancelSeparation() {
+        separationTask?.cancel()
+        separationTask = nil
+    }
+
     func reset() {
+        cancelSeparation()
         phase = .idle
     }
 
@@ -48,25 +61,38 @@ final class AppState {
 
     /// Downloads the model on first use, then separates `source` into its four stems.
     func separate(_ source: LoadedSource) async {
+        let manager = ModelManager.shared
+        let model = manager.selected
+        guard model.supported(), manager.inUse == nil else { return }
+        manager.inUse = model
+        defer { manager.inUse = nil }
         do {
-            if !ModelManager.shared.isModelDownloaded {
-                phase = .downloading(progress: ModelDownloadProgress(fileIndex: 1, fileCount: 2))
-                try await ModelManager.shared.ensureModel { progress in
+            manager.refresh()
+            if manager.installed[model] == nil {
+                phase = .downloading(model)
+                try await manager.install(model)
+            }
+            phase = .processing(progress: 0)
+            let task = Task {
+                try await SeparationPipeline.shared.run(source: source, model: model) { progress in
                     Task { @MainActor in
-                        // A queued progress update must not restore the download screen after completion.
-                        guard case .downloading = self.phase else { return }
-                        self.phase = .downloading(progress: progress)
+                        guard self.separationTask != nil else { return }
+                        self.phase = .processing(progress: progress)
                     }
                 }
             }
-
-            phase = .processing(progress: 0)
-            let result = try await SeparationPipeline.shared.run(source: source) { progress in
-                Task { @MainActor in
-                    self.phase = .processing(progress: progress)
-                }
+            separationTask = task
+            let outcome = await task.result
+            // Cancel can arrive after the last write but before the main actor receives the result.
+            guard separationTask != nil else {
+                if case .success(let result) = outcome { result.cleanUp() }
+                if case .processing = phase { phase = .loaded(source) }
+                return
             }
-            phase = .done(result)
+            separationTask = nil
+            phase = .done(try outcome.get())
+        } catch is CancellationError {
+            phase = .loaded(source)
         } catch {
             phase = .failed(error.localizedDescription)
         }

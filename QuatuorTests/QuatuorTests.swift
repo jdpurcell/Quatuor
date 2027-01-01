@@ -285,24 +285,39 @@ struct AudioExporterTests {
     }
 }
 
+@Test func largeRequiresSixteenGiB() {
+    let gib: UInt64 = 1 << 30
+    #expect(SeparationModel.small.supported(memory: 8 * gib))
+    #expect(!SeparationModel.large.supported(memory: 16 * gib - 1))
+    #expect(SeparationModel.large.supported(memory: 16 * gib))
+}
+
 @MainActor
-@Test func modelRequiresBothCompleteFilesAndReusesThemOnRelaunch() async throws {
+@Test(arguments: SeparationModel.allCases)
+func modelInstallationLifecycle(model: SeparationModel) async throws {
     let root = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
     defer { try? FileManager.default.removeItem(at: root) }
     let manager = ModelManager(applicationSupport: root)
-    try FileManager.default.createDirectory(at: manager.modelDirectory, withIntermediateDirectories: true)
-    // Sparse files simulate installed weights without downloading them.
-    for (name, size) in [("encoder", 806_313_000), ("separator", 80_852_200)] {
-        let url = manager.modelDirectory.appending(path: "\(name).safetensors")
+    // Sparse files simulate previously verified downloads.
+    for part in model.files {
+        let url = manager.directory(model).appending(path: part.name)
+        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         try Data([0]).write(to: url)
-        #expect(!manager.isModelDownloaded)
+        manager.refresh()
+        #expect(manager.installed[model] == nil)
         let file = try FileHandle(forWritingTo: url)
-        try file.truncate(atOffset: UInt64(size))
+        try file.truncate(atOffset: UInt64(part.size))
         try file.close()
     }
     let relaunched = ModelManager(applicationSupport: root)
-    try #require(relaunched.isModelDownloaded)
-    try await relaunched.ensureModel { _ in Issue.record("Unexpected download") }
+    #expect(relaunched.installed[model] == model.size)
+    if model.supported() { try await relaunched.install(model) }
+    relaunched.inUse = model
+    try relaunched.uninstall(model)
+    #expect(relaunched.installed[model] == model.size)
+    relaunched.inUse = nil
+    try relaunched.uninstall(model)
+    #expect(relaunched.installed[model] == nil)
 }
 
 @Suite("Model download progress")

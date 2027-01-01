@@ -1,8 +1,7 @@
 # Quatuor
 
-[![CI](https://github.com/gwenn-ha-dev/Quatuor/actions/workflows/ci.yml/badge.svg)](https://github.com/gwenn-ha-dev/Quatuor/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
-![Platform](https://img.shields.io/badge/Platform-macOS%2026.4%2B-black?logo=apple)
+![Platform](https://img.shields.io/badge/Platform-macOS%2027.0%2B-black?logo=apple)
 ![Swift 6](https://img.shields.io/badge/Swift-6-orange?logo=swift)
 
 *🇬🇧 [English](./README.md) · 🇫🇷 Français*
@@ -14,12 +13,11 @@ App macOS native de séparation de stems — isole voix, batterie, basse et autr
 ## Fonctionnalités
 
 - **Glisser-déposer** n'importe quel fichier audio (MP3, WAV, FLAC, AIFF, M4A), ou le choisir avec *Parcourir…*.
-- **Séparation accélérée GPU** via MLX sur Apple Silicon (Metal).
-- **Stem Fission Small** sépare les quatre pistes en une seule passe.
+- **Séparation accélérée GPU** via Core AI sur Apple Silicon (Metal).
+- **Stem Fission Small** privilégie la vitesse. **Large** améliore la qualité et nécessite au moins 16 Go de mémoire unifiée.
 - **Lecture multipiste synchronisée** — tous les stems au pas via `AVAudioEngine`, démarrés sur la même heure hôte.
 - **Mute / solo / volume** par stem — karaoké instantané : coupe la voix et chante dessus.
 - **Vue waveform** avec progression live et clic pour naviguer, **export MP3, WAV et FLAC** (un stem, tous les stems ou le mix actuel). Le format choisi est mémorisé entre les lancements.
-- **Mémoire** — MLX limite son cache à 256 Mio pendant le traitement et libère le modèle et le cache après la séparation.
 - Anglais et français, selon la langue du système.
 
 | Prêt à séparer | Séparation |
@@ -28,14 +26,14 @@ App macOS native de séparation de stems — isole voix, batterie, basse et autr
 
 ## Installation
 
-Télécharge **`Quatuor-<version>.dmg`** depuis la [dernière release](https://github.com/gwenn-ha-dev/Quatuor/releases/latest), ouvre-le et glisse Quatuor dans Applications. L'app est signée avec un Developer ID et notarisée par Apple : elle s'ouvre d'un double clic. Il faut un Mac Apple Silicon et macOS 26.4 ou plus récent.
+Télécharge **`Quatuor-<version>.dmg`** depuis la [dernière release](https://github.com/gwenn-ha-dev/Quatuor/releases/latest), ouvre-le et glisse Quatuor dans Applications. L'app est signée avec un Developer ID et notarisée par Apple : elle s'ouvre d'un double clic. Il faut un Mac Apple Silicon et macOS 27.0 ou plus récent.
 
-La première séparation télécharge environ 887 Mo depuis Hugging Face. Quatuor conserve les poids dans son dossier Application Support pour une utilisation hors ligne et les exclut des sauvegardes.
+La première séparation télécharge le modèle choisi depuis Hugging Face (892 Mo pour Small ou 2,17 Go pour Large). Utilise **Fenêtre → Modèles** pour installer ou désinstaller les modèles. Quatuor conserve les poids dans son dossier Application Support pour une utilisation hors ligne et les exclut des sauvegardes.
 
-Pour construire depuis les sources (le toolchain Metal est requis : `xcodebuild -downloadComponent MetalToolchain`) :
+Pour construire depuis les sources :
 
 ```sh
-git clone https://github.com/gwenn-ha-dev/Quatuor.git
+git clone https://github.com/jdpurcell/Quatuor.git
 cd Quatuor
 make package      # build/Quatuor.app
 ```
@@ -52,7 +50,7 @@ make package      # build/Quatuor.app
 
 ## Comment ça marche
 
-Quatuor exécute Stem Fission Small de Meta sur le GPU avec MLX en FP16 et le réglage Medium. Chaque stem est enregistré dans un fichier WAV temporaire en virgule flottante 32 bits. Quatre instances synchronisées d’`AVAudioPlayerNode` alimentent un mélangeur suivi d’un limiteur de crête pour la lecture. L’export MP3 utilise LAME. Les exports WAV et FLAC utilisent les API audio d’Apple.
+Quatuor exécute Stem Fission Small ou Large de Meta sur le GPU avec Core AI en FP16 et le réglage Medium. Chaque stem est enregistré dans un fichier WAV temporaire en virgule flottante 32 bits. Quatre instances synchronisées d’`AVAudioPlayerNode` alimentent un mélangeur suivi d’un limiteur de crête pour la lecture. L’export MP3 utilise LAME. Les exports WAV et FLAC utilisent les API audio d’Apple.
 
 `Stem`, `StemKind` et `StemPlayer` gardent leurs noms dans tout le code : *stem* est le terme audio pour une piste séparée, et il reste le mot juste quel que soit le nom de l'app.
 
@@ -87,7 +85,7 @@ L’identifiant d’équipe est déduit du certificat ; aucun compte développeu
 
 ## Dépendances
 
-- [swift-stem-fission](https://github.com/arraypress/swift-stem-fission) avec [MLX-Swift](https://github.com/ml-explore/mlx-swift). Poids [ArrayPress](https://huggingface.co/arraypress/stems-fission/tree/main/stems-fission-small). [Stem Fission, PupuM2D, ArrayPress, MLX](Quatuor/StemFission-Licenses.txt).
+- [swift-stem-fission](https://github.com/arraypress/swift-stem-fission). Poids [ArrayPress](https://huggingface.co/arraypress/stems-fission). [Stem Fission, PupuM2D, ArrayPress](Quatuor/StemFission-Licenses.txt).
 - [LAME](https://lame.sourceforge.io) 3.100 pour l'encodage MP3 (LGPL), construit depuis les sources par `make deps` et lié statiquement.
 
 Tout le reste est en frameworks Apple.
@@ -96,4 +94,4 @@ Les captures du README utilisent « Happy Happy HardPopCoreTastic » de Mesostic
 
 ## Licence
 
-MIT © 2026 gwenn-ha-dev — voir [LICENSE](./LICENSE).
+MIT © 2026-2027 gwenn-ha-dev et jdpurcell — voir [LICENSE](./LICENSE).

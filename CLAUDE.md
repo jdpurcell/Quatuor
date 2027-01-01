@@ -4,7 +4,7 @@
 
 A native macOS app for audio stem separation — isolate vocals, drums, bass and other instruments from any song using state-of-the-art deep learning, running entirely on the Apple Silicon GPU. Four stems: a quartet.
 
-Platform: macOS 26.4+. Build system: Xcode project. Bundle ID `dev.gwennha.Quatuor`.
+Platform: macOS 27.0+. Build system: Xcode project. Bundle ID `dev.gwennha.Quatuor`.
 
 ## Build and test
 
@@ -23,7 +23,7 @@ the `Makefile`. It is the same interface in every project here.
   `Quatuor/Localizable.xcstrings`, present in both `en` and `fr`. Adding a
   string means adding both translations in the same change.
 - **No build artefacts committed.** No `.app`, no `build/`, no `.build/`.
-- **Dependencies: MLX-Swift.** Adding one requires documenting it in the README's
+- **Dependencies: vendored StemFission and LAME.** Adding one requires documenting it in the README's
   *Dependencies* section.
 - **`README.md` and `README.fr.md` stay in sync.** Editing one means editing the other.
 - **The icon is generated**, never hand-placed: `outils/icone.swift` is the
@@ -39,7 +39,7 @@ the `Makefile`. It is the same interface in every project here.
   as `%lld %%`, not `%lld %`: to find keys the code uses and the catalogue lacks,
   build with `SWIFT_EMIT_LOC_STRINGS=YES` and compare the `.stringsdata` keys.
   Numbers, durations and units go through `FormatStyle`, never `String(format:)`.
-- **Apple Silicon only**: `Lame.xcconfig` sets `ARCHS = arm64`. MLX needs the
+- **Apple Silicon only**: `Lame.xcconfig` sets `ARCHS = arm64`. Core AI needs the
   Apple GPU and libmp3lame is built for arm64 alone; without it `make package`
   (an archive, which builds every architecture) fails to link.
 
@@ -57,12 +57,12 @@ the `Makefile`. It is the same interface in every project here.
   Xcode signs it "Apple Development"; `make sign` re-signs it with the Developer ID,
   hardened runtime, keeping its entitlements (sandbox, user-selected files,
   bookmarks, network client — the model download). The resource bundles
-  (`mlx-swift_Cmlx.bundle` with `default.metallib`)
+  (`StemFission_StemFission.bundle`)
   hold no code and stay sealed by the app's signature: `codesign --verify --strict`
   passes.
 - `make shots` (`outils/captures.sh`) downloads a CC0 song from Wikimedia Commons
   into `build/captures/`, opens it with `open -a`, and reaches the result screen with
-  the launch key `-open.separate YES`. It needs the model (~887 MB), downloaded on the
+  the launch key `-open.separate YES`. It needs the model (~892 MB), downloaded on the
   first separation into the app's container. Never use a song under copyright.
 
 ## Layout

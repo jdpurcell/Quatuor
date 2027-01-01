@@ -4,16 +4,14 @@
 //
 //  Created by David Sherlock on 2026.
 //
-//  Both engines against Meta's own code. Needs the output of Tools/reference.py,
-//  and the models: Tools/export_coreai.py's folders, Tools/convert_weights.py's, or both.
+//  Core AI against Meta's own code. Needs the output of Tools/reference.py,
+//  and the models: Tools/export_coreai.py's folders.
 //
-//      FISSION_MODELS=<folder of stems-fission-*-float16|32> FISSION_WEIGHTS=<folder of stems-fission-*> \
+//      FISSION_MODELS=<folder of stems-fission-*-float16|32> \
 //      FISSION_REFERENCE=<folder> swift test -c release -Xswiftc -enable-testing --filter ParityTests
 //
 
 import Foundation
-import MLX
-import StemFissionMLX
 import Testing
 @testable import StemFission
 
@@ -23,22 +21,23 @@ private let reference = folder("FISSION_REFERENCE")
 
 /// One way of running a model.
 enum Port: String, CaseIterable {
-    case coreAI, coreAIFull, mlx, mlxFull
+    case coreAI, coreAIFull, external
 
-    private var precision: FissionPrecision { self == .coreAI || self == .mlx ? .half : .full }
-    private var isMLX: Bool { self == .mlx || self == .mlxFull }
+    private var precision: FissionPrecision { self == .coreAIFull ? .full : .half }
 
     /// Where its files for `model` are, if they are here.
     func files(_ model: FissionModel) -> URL? {
-        let home = isMLX ? folder("FISSION_WEIGHTS")?.appendingPathComponent(model.mlxFolderName)
-            : folder("FISSION_MODELS")?.appendingPathComponent(model.folderName(for: precision))
+        let home = folder("FISSION_MODELS")?.appendingPathComponent(model.folderName(for: precision))
         return home.flatMap { FileManager.default.fileExists(atPath: $0.path) ? $0 : nil }
     }
 
     func separator(_ model: FissionModel, quality: FissionQuality) async throws -> FissionSeparator? {
         guard let files = files(model) else { return nil }
         let options = FissionOptions(stems: ["vocals"], quality: quality, precision: precision)
-        if isMLX { return try FissionSeparator(mlx: model, folder: files, options: options) }
+        if self == .external {
+            guard model != .dereverb else { return nil }
+            return try await FissionSeparator(model, weights: files, options: options)
+        }
         guard #available(macOS 27.0, *) else { return nil }
         return try await FissionSeparator(model, folder: files, options: options)
     }
@@ -52,7 +51,7 @@ private func floats(_ file: String) throws -> [Float]? {
 private func halves(_ x: [Float]) -> [[Float]] { [Array(x[..<(x.count / 2)]), Array(x[(x.count / 2)...])] }
 
 extension FissionSeparator {
-    /// One chunk, which `separate` would cut up. Between songs MLX keeps every buffer it can, so this counts as a song.
+    /// One chunk, which `separate` would cut up.
     fileprivate func chunk(_ sides: [[Float]]) async throws -> [[[Float]]] {
         let end = engine.begin()
         defer { end() }

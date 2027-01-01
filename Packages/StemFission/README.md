@@ -12,17 +12,7 @@ let song = try await separator.separate(contentsOf: url)
 song["vocals"]          // [left, right], at the song's own rate and exactly its length
 ```
 
-The command-line tool on top of it is `stems --model fission-small`.
-
-The package has two products:
-
-| Product | Runs | Needs |
-|---|---|---|
-| `StemFission` | `.aimodel` files, on Core AI | macOS 27, and nothing but Apple's frameworks |
-| `StemFissionMLX` | the `.safetensors` files of 0.1, on [MLX](https://github.com/ml-explore/mlx-swift) | macOS 15 |
-
-Both give the same `FissionSeparator`. With MLX it is `FissionSeparator(mlx: .small, folder: weights)`.
-An app that links only `StemFission` carries none of MLX.
+This vendored package requires macOS 27. See [UPSTREAM.md](UPSTREAM.md) for Quatuor’s external-weight graphs.
 
 ## The models
 
@@ -47,10 +37,9 @@ each model and precision:
 | `stems-fission-large-float16` | `encoder`, `vocals`, `drums` and `bass.aimodel` |
 | `stems-fission-dereverb-float16` | `encoder` and `vocals.aimodel` |
 | the same, ending `-float32` | the same files, worked out in 32 bits |
-| `stems-fission-small`, `-large`, `-dereverb` | the `.safetensors` files, for MLX |
 
 `FissionModel.folderName(for:)` and `fileNames` give the names. `Tools/export_coreai.py` makes the
-`.aimodel` files from Meta's own checkpoints, and `Tools/convert_weights.py` the MLX ones.
+`.aimodel` files from Meta's own checkpoints.
 
 Core AI fits a model to the Mac it is on the first time it is loaded, which takes a while, and keeps the
 result until the next macOS update.
@@ -70,34 +59,31 @@ let separator = try await FissionSeparator(.large, folder: folder, options: opti
 | `quality` | `.medium`: one pass, every moment covered by two chunks. `.high`: three passes (large only). `.highest`: and four chunks. Small defaults to medium, the others to highest |
 | `passes` | 1 to 12, instead of the quality's. Only the large model refines; it was trained for three, and more repeat the third |
 | `overlap` | 1 to 16 chunks over each moment, instead of the quality's |
-| `precision` | `.half` or `.full`, for a difference far below hearing. A Core AI model is made in one or the other, so there it follows the folder; MLX does either from the same files, and `.half` unless told |
+| `precision` | `.half` or `.full`, for a difference far below hearing. A Core AI model is made in one or the other, so there it follows the folder |
 
 ## Checked against Meta's code
 
 The same audio through Meta's PyTorch in 32-bit floats, and through this port. Decibels are how far the
 difference lies below the stem.
 
-| What | Core AI, float16 | Core AI, float32 | MLX, `.half` |
-|---|---|---|---|
-| small, one 8-second chunk: drums, bass, other, vocals | 65.5, 61.2, 63.1, 65.2 dB | 70.7, 65.6, 67.2, 68.9 dB | 63.3, 56.0, 58.9, 60.1 dB |
-| large, one chunk, vocals, one pass | 59.8 dB | 68.3 dB | 58.8 dB |
-| large, the same after three passes | 62.2 dB | 67.8 dB | 61.1 dB |
-| dereverb, one chunk | 75.5 dB | 79.4 dB | 72.1 dB |
-| small, a 14-second clip at 48 kHz (resampling, chunks and fades) | 67.7 dB | 70.9 dB | 63.3 dB |
-| dereverb, the same clip | 74.3 dB | 79.4 dB | 72.7 dB |
-
-`Tools/reference.py` makes the references and `ParityTests` holds the port to them.
+| What | Core AI, float16 | Core AI, float32 |
+|---|---|---|
+| small, one 8-second chunk: drums, bass, other, vocals | 65.5, 61.2, 63.1, 65.2 dB | 70.7, 65.6, 67.2, 68.9 dB |
+| large, one chunk, vocals, one pass | 59.8 dB | 68.3 dB |
+| large, the same after three passes | 62.2 dB | 67.8 dB |
+| dereverb, one chunk | 75.5 dB | 79.4 dB |
+| small, a 14-second clip at 48 kHz (resampling, chunks and fades) | 67.7 dB | 70.9 dB |
+| dereverb, the same clip | 74.3 dB | 79.4 dB |
 
 ## Work and memory
 
 The large model works through every chunk once for each stem and each pass. At its default, `.highest`, that
 is six times the work of `.medium`; asking for one stem is a third of it. The small model is far lighter.
 
-The attention over a frame's 1,025 frequencies is worked out a hundred frames at a time, in both engines.
+The attention over a frame's 1,025 frequencies is worked out a hundred frames at a time.
 Frames do not see each other there, so the answer is the same, and it takes far less memory.
 
-Let go of the separator to have its memory back. MLX also keeps what it has freed for next time;
-`FissionSeparator.releaseMLXMemory()` gives that back too.
+Let go of the separator to have its memory back.
 
 ## Licence
 

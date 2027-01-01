@@ -8,7 +8,7 @@ LIBRARY_SEARCH_PATHS = $(inherited) $(SRCROOT)/ThirdParty/lame/lib
 OTHER_LDFLAGS = $(inherited) -lmp3lame
 SWIFT_OBJC_BRIDGING_HEADER = Quatuor/AudioIO/lame-bridge.h
 
-// Apple silicon only. MLX runs on the Apple GPU, and libmp3lame is built for
+// Apple silicon only. libmp3lame is built for
 // arm64 alone; an archive (which builds every standard architecture) otherwise
 // fails to link the x86_64 slice.
 ARCHS = arm64

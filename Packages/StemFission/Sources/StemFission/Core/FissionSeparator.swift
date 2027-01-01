@@ -52,6 +52,14 @@ public actor FissionSeparator {
         self.init(plan, engine: try await CoreAINetworks(plan, folder: folder, precision: options.precision))
     }
 
+    /// Run the bundled FP16 graph with the pinned ArrayPress files.
+    public init(_ model: FissionModel, weights: URL, options: FissionOptions = FissionOptions()) async throws {
+        let plan = try FissionPlan(model, options)
+        let graphs = Bundle.module.resourceURL!.appending(path: "Graphs/\(model.rawValue)")
+        let engine = try await CoreAINetworks(plan, folder: graphs, weights: weights, precision: options.precision)
+        self.init(plan, engine: engine)
+    }
+
     package init(_ plan: FissionPlan, engine: any ChunkSeparating) {
         (model, stems, passes, overlap, networks) = (plan.model, plan.stems, plan.passes, plan.overlap, plan.networks)
         self.engine = engine

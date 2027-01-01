@@ -31,7 +31,7 @@ struct CoreAINetworks: ChunkSeparating {
     private let networks: [CoreAINetwork]
 
     /// - Parameter precision: The precision the models must have; nil for whichever they do.
-    init(_ plan: FissionPlan, folder: URL, precision: FissionPrecision?) async throws {
+    init(_ plan: FissionPlan, folder: URL, weights: URL? = nil, precision: FissionPrecision?) async throws {
         let shape = plan.model.shape, width = plan.model.encoder.width / plan.model.encoder.heads / 2
         let listening: [CoreAINetwork.Port] = [
             ("mel", [1, Self.frames, EncoderInput.mels]), ("rotary", [2, Self.tokens, width]),
@@ -43,12 +43,12 @@ struct CoreAINetworks: ChunkSeparating {
 
         let listensForItself = plan.model == .small
         encoder = listensForItself ? nil : try await CoreAINetwork(
-            contentsOf: folder.appendingPathComponent("encoder.aimodel"), inputs: listening, output: features)
+            contentsOf: folder.appendingPathComponent("encoder.aimodel"), weightsFolder: weights, inputs: listening, output: features)
         var networks: [CoreAINetwork] = []
         for network in plan.networks {
             networks.append(try await CoreAINetwork(
                 contentsOf: folder.appendingPathComponent(network.file + ".aimodel"),
-                inputs: separating + (listensForItself ? listening : [features]),
+                weightsFolder: weights, inputs: separating + (listensForItself ? listening : [features]),
                 output: ("masks", [1, 4 * shape.sources * shape.outputs, Spectrogram.frames, Spectrogram.bins])))
         }
         let scalars = Set((networks + [encoder].compactMap(\.self)).map(\.scalar))

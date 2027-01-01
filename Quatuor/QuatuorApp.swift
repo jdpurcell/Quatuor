@@ -16,8 +16,19 @@ struct QuatuorApp: App {
         .windowStyle(.hiddenTitleBar)
         .windowResizability(.contentSize)
         .commands {
+            CommandGroup(replacing: .appInfo) {
+                Button("À propos de Quatuor") {
+                    NSApp.orderFrontStandardAboutPanel(options: [.version: ""])
+                }
+            }
             CommandGroup(replacing: .newItem) {}
         }
+
+        Window("Modèles", id: "models") {
+            ModelsView()
+        }
+        .windowResizability(.contentSize)
+        .defaultLaunchBehavior(.suppressed)
     }
 }
 
@@ -27,7 +38,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let state = AppState()
 
     func application(_ application: NSApplication, open urls: [URL]) {
-        guard let url = urls.first else { return }
+        guard ModelManager.shared.inUse == nil, let url = urls.first else { return }
         state.reset()
         Task { await state.open(url) }
     }

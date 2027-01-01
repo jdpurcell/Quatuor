@@ -41,13 +41,6 @@ else
 SIGNING :=
 endif
 
-# MLX-Swift and friends ship build plugins; Xcode refuses to run them unattended.
-ifdef CI
-PLUGINS := -skipPackagePluginValidation -skipMacroValidation
-else
-PLUGINS :=
-endif
-
 # UI tests drive a real window and need a graphical session; a CI runner has none.
 ifdef CI
 SKIP_UI := -skip-testing:$(NAME)UITests
@@ -80,7 +73,7 @@ ifeq ($(KIND),spm)
 else ifeq ($(KIND),xcode)
 	xcodebuild -scheme $(SCHEME) -configuration Release -destination '$(DESTINATION)' \
 	  -derivedDataPath $(BUILD_DIR)/DerivedData \
-	  $(SIGNING) $(PLUGINS) build
+	  $(SIGNING) build
 else
 	./outils/build.sh release
 endif
@@ -112,7 +105,7 @@ else ifeq ($(KIND),xcode)
 		exit 1 ; \
 	else \
 		xcodebuild -scheme $(SCHEME) -destination '$(TEST_DESTINATION)' \
-		  -derivedDataPath $(BUILD_DIR)/DerivedData $(SIGNING) $(PLUGINS) $(SKIP_UI) test ; \
+		  -derivedDataPath $(BUILD_DIR)/DerivedData $(SIGNING) $(SKIP_UI) test ; \
 	fi
 else
 	./outils/test.sh
@@ -137,7 +130,7 @@ icon: Resources/AppIcon.icns ## Regenerate the app icon
 
 Resources/AppIcon.icns: outils/icone.swift
 	@echo "› generating icon"
-	@swift outils/icone.swift "$(PWD)"
+	@swift outils/icone.swift
 	@iconutil -c icns Resources/AppIcon.iconset -o $@
 	@rm -rf Resources/AppIcon.iconset
 

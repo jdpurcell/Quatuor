@@ -6,6 +6,25 @@ Versioning: [SemVer](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [1.6.0] — 2027-01-01
+
+### Added
+- Choose Stem Fission Small or Large on the waveform preview screen.
+  Small remains the default. Large offers higher quality, takes longer
+  and requires at least 16 GB of unified memory. Quatuor remembers your choice.
+- Use **Window → Models** to install or uninstall models, check disk usage
+  and reveal the models folder in Finder. Models download automatically
+  on first use. You can cancel a download in progress.
+- Click **Cancel** or press **Escape** during separation to return to the
+  waveform preview. Quatuor removes any temporary WAV files from that run.
+
+### Changed
+- Quatuor now requires macOS 27 or later on Apple silicon.
+- Replaced MLX with Core AI. Quatuor verifies downloads and reads weights
+  directly from the original files to keep the specialization cache small.
+  Existing Small users need a new 892 MB download. The old MLX files remain
+  on disk and can be removed manually.
+
 ## [1.5.1] — 2027-01-01
 
 ### Changed
@@ -126,9 +145,10 @@ Stem, with another bundle identifier: Quatuor installs beside Stem, not over it.
 ### Fixed
 - A crash at the end of some MP3 files; temporary WAV files are cleaned up (1.2.0).
 
-[Unreleased]: https://github.com/gwenn-ha-dev/Quatuor/compare/v1.5.1...HEAD
-[1.5.1]: https://github.com/gwenn-ha-dev/Quatuor/compare/v1.5.0...v1.5.1
-[1.5.0]: https://github.com/gwenn-ha-dev/Quatuor/compare/v1.4.0...v1.5.0
-[1.4.0]: https://github.com/gwenn-ha-dev/Quatuor/compare/v1.3.0...v1.4.0
+[Unreleased]: https://github.com/jdpurcell/Quatuor/compare/v1.6.0...HEAD
+[1.6.0]: https://github.com/jdpurcell/Quatuor/compare/v1.5.1...v1.6.0
+[1.5.1]: https://github.com/jdpurcell/Quatuor/compare/v1.5.0...v1.5.1
+[1.5.0]: https://github.com/jdpurcell/Quatuor/compare/v1.4.0...v1.5.0
+[1.4.0]: https://github.com/jdpurcell/Quatuor/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/gwenn-ha-dev/Quatuor/releases/tag/v1.3.0
 [1.2.0]: https://github.com/gwenn-ha-dev/Quatuor/tree/v1.2.0

@@ -1,7 +1,10 @@
 import SwiftUI
 
 struct DownloadingView: View {
-    let progress: ModelDownloadProgress
+    let model: SeparationModel
+    private var progress: ModelDownloadProgress {
+        ModelManager.shared.progress[model] ?? ModelDownloadProgress(fileIndex: 1, fileCount: model.files.count)
+    }
 
     var body: some View {
         VStack(spacing: 28) {
@@ -13,7 +16,7 @@ struct DownloadingView: View {
             Text("Téléchargement du modèle…")
                 .font(.title3.weight(.medium))
 
-            Text("Stem Fission Small · ~887 Mo · première utilisation uniquement")
+            Text(verbatim: "\(model.name) · \(model.size.formatted(.byteCount(style: .file)))")
                 .font(.caption)
                 .foregroundStyle(.secondary)
 
@@ -33,7 +36,7 @@ struct DownloadingView: View {
             Text(progress.bytesReceived.formatted(.byteCount(style: .file)))
                 .font(.callout.monospacedDigit())
                 .foregroundStyle(.secondary)
-
+            Button("Annuler") { ModelManager.shared.cancel(model) }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .padding(48)

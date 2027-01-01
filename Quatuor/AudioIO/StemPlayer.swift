@@ -44,18 +44,24 @@ final class StemPlayer {
             componentManufacturer: kAudioUnitManufacturer_Apple, componentFlags: 0, componentFlagsMask: 0))
         engine.attach(mixer)
         engine.attach(limiter)
-        engine.connect(mixer, to: limiter, format: nil)
-        engine.connect(limiter, to: engine.mainMixerNode, format: nil)
+        do {
+            try engine.connectNode(mixer, to: limiter, format: nil)
+            try engine.connectNode(limiter, to: engine.mainMixerNode, format: nil)
 
-        for stem in stems {
-            guard let file = try? AVAudioFile(forReading: stem.pcmFileURL) else { continue }
-            let node = AVAudioPlayerNode()
-            engine.attach(node)
-            engine.connect(node, to: mixer, format: file.processingFormat)
-            playerNodes[stem.id] = node
-            audioFiles[stem.id] = file
-            tracks[stem.id] = TrackState()
-            if referenceNodeID == nil { referenceNodeID = stem.id }
+            for stem in stems {
+                guard let file = try? AVAudioFile(forReading: stem.pcmFileURL) else { continue }
+                let node = AVAudioPlayerNode()
+                engine.attach(node)
+                try engine.connectNode(node, to: mixer, format: file.processingFormat)
+                playerNodes[stem.id] = node
+                audioFiles[stem.id] = file
+                tracks[stem.id] = TrackState()
+                if referenceNodeID == nil { referenceNodeID = stem.id }
+            }
+        } catch {
+            NSLog("Audio connection failed: \(error)")
+            unload()
+            return
         }
 
         if let file = audioFiles.values.first {
@@ -181,8 +187,14 @@ final class StemPlayer {
 
         // Use a fresh shared deadline, expressed in host-clock ticks rather than nanoseconds.
         let startTime = AVAudioTime(hostTime: mach_absolute_time() + AVAudioTime.hostTime(forSeconds: 0.02))
-        for node in playerNodes.values {
-            node.play(at: startTime)
+        do {
+            for node in playerNodes.values {
+                try node.playAudio(at: startTime)
+            }
+        } catch {
+            for node in playerNodes.values { node.stop() }
+            NSLog("Playback failed: \(error)")
+            return
         }
 
         isPlaying = true

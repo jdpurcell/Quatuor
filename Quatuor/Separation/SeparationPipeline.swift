@@ -1,6 +1,5 @@
 import AVFoundation
 import StemFission
-import StemFissionMLX
 
 @MainActor
 final class SeparationPipeline {
@@ -12,7 +11,7 @@ final class SeparationPipeline {
         case unknownStem(String)
         var errorDescription: String? {
             switch self {
-            case .separatorInit(let m): String(localized: "Chargement du modèle Stem Fission Small échoué : \(m)")
+            case .separatorInit(let m): String(localized: "Chargement du modèle échoué : \(m)")
             case .inferenceFailed(let m): String(localized: "Séparation échouée : \(m)")
             case .unknownStem(let n):  String(localized: "Stem inconnu retourné par le modèle : \(n)")
             }
@@ -20,24 +19,26 @@ final class SeparationPipeline {
     }
 
     func run(
-        source: LoadedSource,
+        source: LoadedSource, model: SeparationModel,
         progress: @escaping @Sendable (Double) -> Void
     ) async throws -> SeparationResult {
-        defer { FissionSeparator.releaseMLXMemory() }
-        return try await Self.separate(source: source, folder: ModelManager.shared.modelDirectory, progress: progress)
+        guard model.supported() else { throw Error.separatorInit(model.requirement) }
+        return try await Self.separate(source: source, model: model, folder: ModelManager.shared.directory(model), progress: progress)
     }
 
     @concurrent
     private static func separate(
-        source: LoadedSource, folder: URL, progress: @escaping @Sendable (Double) -> Void
+        source: LoadedSource, model: SeparationModel, folder: URL, progress: @escaping @Sendable (Double) -> Void
     ) async throws -> SeparationResult {
+        try Task.checkCancellation()
         let separator: FissionSeparator
         do {
-            separator = try FissionSeparator(mlx: .small, folder: folder,
-                                            options: .init(quality: .medium, precision: .half))
+            separator = try await FissionSeparator(model == .small ? .small : .large, weights: folder,
+                                                    options: .init(quality: .medium, precision: .half))
         } catch {
             throw Error.separatorInit(error.localizedDescription)
         }
+        try Task.checkCancellation()
         let raw: FissionStems
         do {
             raw = try await separator.separate(contentsOf: source.url, progress: progress)
@@ -51,6 +52,10 @@ final class SeparationPipeline {
             .appendingPathComponent("Quatuor-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: tempDir, withIntermediateDirectories: true)
 
+        var completed = false
+        defer {
+            if !completed { try? FileManager.default.removeItem(at: tempDir) }
+        }
         var stems: [SeparationResult.Stem] = []
         let format = AVAudioFormat(standardFormatWithSampleRate: raw.sampleRate, channels: 2)!
         let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 8192)!
@@ -64,6 +69,7 @@ final class SeparationPipeline {
             let frames = channels[0].count
             let file = try AVAudioFile(forWriting: url, settings: format.settings)
             for offset in stride(from: 0, to: frames, by: Int(buffer.frameCapacity)) {
+                try Task.checkCancellation()
                 let count = min(frames - offset, Int(buffer.frameCapacity))
                 buffer.frameLength = AVAudioFrameCount(count)
                 for c in channels.indices {
@@ -82,6 +88,8 @@ final class SeparationPipeline {
         let ordered = StemKind.allCases.compactMap { kind in
             stems.first { $0.kind == kind }
         }
+        try Task.checkCancellation()
+        completed = true
         return SeparationResult(source: source, stems: ordered, tempDirectory: tempDir)
     }
 

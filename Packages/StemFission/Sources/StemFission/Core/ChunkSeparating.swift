@@ -5,7 +5,7 @@
 //  Created by David Sherlock on 2026.
 //
 
-/// What runs the networks: Core AI here, MLX in `StemFissionMLX`.
+/// Runs the Core AI networks for one chunk.
 package protocol ChunkSeparating: Sendable {
 
     /// How finely the networks calculate.

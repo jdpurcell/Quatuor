@@ -18,6 +18,12 @@ struct CoreAINetwork: Sendable {
 
     /// The type of number it calculates with, which its arrays have too.
     let scalar: NDArray.ScalarType
+    private struct Tensor: Decodable {
+        let offset: Int
+        let shape: [Int]
+    }
+
+    private let weights: [String: NDArray]
     private let function: InferenceFunction
     private let output: Port
 
@@ -25,7 +31,8 @@ struct CoreAINetwork: Sendable {
     ///   - inputs: What it must take. A model that takes anything else is another model's.
     ///   - output: What it must answer with.
     /// - Throws: ``FissionError/fileMissing(_:)`` or ``FissionError/badWeights(_:)``.
-    init(contentsOf url: URL, inputs: [Port], output: Port) async throws {
+    init(contentsOf url: URL, weightsFolder: URL? = nil, inputs: [Port], output: Port) async throws {
+        try Task.checkCancellation()
         let name = url.lastPathComponent
         guard FileManager.default.fileExists(atPath: url.path) else { throw FissionError.fileMissing(url.path) }
         let model: AIModel, loaded: InferenceFunction?
@@ -45,17 +52,42 @@ struct CoreAINetwork: Sendable {
         scalar = try array(output, facts.outputDescriptor(of: output.name))
         guard scalar == .float16 || scalar == .float32 else { throw FissionError.badWeights("\(name) answers in \(scalar)") }
         for port in inputs { _ = try array(port, facts.inputDescriptor(of: port.name)) }
-        guard Set(facts.inputNames) == Set(inputs.map(\.name)) else {
+        var parameters = [String: NDArray]()
+        if let weightsFolder {
+            let manifest = try Data(contentsOf: url.appendingPathExtension("json"))
+            let tensors = try JSONDecoder().decode([String: Tensor].self, from: manifest)
+            let file = weightsFolder.appending(path: name + "/main.mlirb")
+            let data = try Data(contentsOf: file, options: .alwaysMapped)
+            for (key, tensor) in tensors {
+                try Task.checkCancellation()
+                let count = tensor.shape.reduce(2, *)
+                guard tensor.offset >= 0, tensor.offset <= data.count - count,
+                      try array((key, tensor.shape), facts.inputDescriptor(of: key)) == .float16 else {
+                    throw FissionError.badWeights("\(name): \(key)")
+                }
+                var value = NDArray(shape: tensor.shape, scalarType: .float16)
+                let view = value.mutableView(as: Float16.self)
+                guard view.isContiguous else { throw FissionError.badWeights(key) }
+                view.withUnsafeMutablePointer { destination, _, _ in
+                    _ = data.copyBytes(to: UnsafeMutableRawBufferPointer(start: destination, count: count),
+                                       from: tensor.offset..<(tensor.offset + count))
+                }
+                parameters[key] = value
+            }
+        }
+        weights = parameters
+        guard Set(facts.inputNames) == Set(inputs.map(\.name)).union(parameters.keys) else {
             throw FissionError.badWeights("\(name) is another model's: it takes \(facts.inputNames.sorted().joined(separator: ", "))")
         }
         (function, self.output) = (loaded, output)
     }
 
     func callAsFunction(_ inputs: [String: NDArray]) async throws -> NDArray {
+        try Task.checkCancellation()
         var answer = NDArray(shape: output.shape, scalarType: scalar)
         var views = InferenceFunction.MutableViews()
         views.insert(answer.mutableRawView(), for: output.name)
-        _ = try await function.run(inputs: inputs, states: InferenceFunction.MutableViews(), outputViews: consume views)
+        _ = try await function.run(inputs: weights.merging(inputs) { _, input in input }, states: InferenceFunction.MutableViews(), outputViews: consume views)
         return answer
     }
 }

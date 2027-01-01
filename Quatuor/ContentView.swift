@@ -15,8 +15,8 @@ struct ContentView: View {
                 LoadingView(fileName: fileName)
             case .loaded(let source):
                 LoadedView(source: source)
-            case .downloading(let progress):
-                DownloadingView(progress: progress)
+            case .downloading(let model):
+                DownloadingView(model: model)
             case .processing(let progress):
                 ProcessingView(progress: progress)
             case .done(let result):

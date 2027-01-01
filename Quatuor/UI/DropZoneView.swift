@@ -77,18 +77,12 @@ struct DropZoneView: View {
 extension NSItemProvider {
     func loadFileURL() async throws -> URL? {
         try await withCheckedThrowingContinuation { continuation in
-            loadItem(forTypeIdentifier: UTType.fileURL.identifier) { data, error in
+            _ = loadObject(ofClass: URL.self) { url, error in
                 if let error {
                     continuation.resume(throwing: error)
-                    return
+                } else {
+                    continuation.resume(returning: url)
                 }
-                guard let data = data as? Data,
-                      let path = String(data: data, encoding: .utf8),
-                      let url = URL(string: path) else {
-                    continuation.resume(returning: nil)
-                    return
-                }
-                continuation.resume(returning: url)
             }
         }
     }
