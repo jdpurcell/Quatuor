@@ -91,9 +91,10 @@ struct SeparationResult {
     struct Stem: Identifiable {
         let id = UUID()
         let kind: StemKind
-        /// Temporary WAV file written by `SeparationPipeline` (16-bit PCM).
+        /// Temporary WAV file written by `SeparationPipeline` (32-bit float).
         let pcmFileURL: URL
         let waveformPeaks: [Float]
+        let peak: Float
     }
 
     let source: LoadedSource
@@ -106,7 +107,7 @@ struct SeparationResult {
     }
 }
 
-/// The four stem categories output by htdemucs.
+/// The four stem categories output by Stem Fission.
 /// Uses case-insensitive matching to handle variations in model output keys.
 enum StemKind: String, CaseIterable {
     case vocals, drums, bass, other

@@ -7,7 +7,8 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		E40410A62FAA14F00065468D /* DemucsMLX in Frameworks */ = {isa = PBXBuildFile; productRef = E40410A52FAA14F00065468D /* DemucsMLX */; };
+		E40410A62FAA14F00065468D /* StemFissionMLX in Frameworks */ = {isa = PBXBuildFile; productRef = E40410A52FAA14F00065468D /* StemFissionMLX */; };
+		D61AF1B62FAA14F00065468D /* StemFission in Frameworks */ = {isa = PBXBuildFile; productRef = D61AF1B52FAA14F00065468D /* StemFission */; };
 		E4A1C0022FAA00010065468D /* AppIcon.icns in Resources */ = {isa = PBXBuildFile; fileRef = E4A1C0012FAA00010065468D /* AppIcon.icns */; };
 /* End PBXBuildFile section */
 
@@ -46,7 +47,8 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				E40410A62FAA14F00065468D /* DemucsMLX in Frameworks */,
+				E40410A62FAA14F00065468D /* StemFissionMLX in Frameworks */,
+				D61AF1B62FAA14F00065468D /* StemFission in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -100,7 +102,8 @@
 			);
 			name = Quatuor;
 			packageProductDependencies = (
-				E40410A52FAA14F00065468D /* DemucsMLX */,
+				E40410A52FAA14F00065468D /* StemFissionMLX */,
+				D61AF1B52FAA14F00065468D /* StemFission */,
 			);
 			productName = Quatuor;
 			productReference = E48562D72FAA0C9F00AE0E92 /* Quatuor.app */;
@@ -159,7 +162,7 @@
 			mainGroup = E48562CE2FAA0C9F00AE0E92;
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
-				E40410A42FAA14F00065468D /* XCRemoteSwiftPackageReference "demucs-mlx-swift" */,
+				E40410A42FAA14F00065468D /* XCRemoteSwiftPackageReference "swift-stem-fission" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = E48562D82FAA0C9F00AE0E92 /* Products */;
@@ -361,7 +364,7 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 1.4.0;
+				MARKETING_VERSION = 1.5.0;
 				SWIFT_TREAT_WARNINGS_AS_ERRORS = YES;
 				PRODUCT_BUNDLE_IDENTIFIER = dev.gwennha.Quatuor;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -404,7 +407,7 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 1.4.0;
+				MARKETING_VERSION = 1.5.0;
 				SWIFT_TREAT_WARNINGS_AS_ERRORS = YES;
 				PRODUCT_BUNDLE_IDENTIFIER = dev.gwennha.Quatuor;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -434,7 +437,7 @@
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
 				MACOSX_DEPLOYMENT_TARGET = 26.4;
-				MARKETING_VERSION = 1.4.0;
+				MARKETING_VERSION = 1.5.0;
 				SWIFT_TREAT_WARNINGS_AS_ERRORS = YES;
 				PRODUCT_BUNDLE_IDENTIFIER = dev.gwennha.QuatuorTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -463,7 +466,7 @@
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
 				MACOSX_DEPLOYMENT_TARGET = 26.4;
-				MARKETING_VERSION = 1.4.0;
+				MARKETING_VERSION = 1.5.0;
 				SWIFT_TREAT_WARNINGS_AS_ERRORS = YES;
 				PRODUCT_BUNDLE_IDENTIFIER = dev.gwennha.QuatuorTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -509,21 +512,26 @@
 /* End XCConfigurationList section */
 
 /* Begin XCRemoteSwiftPackageReference section */
-		E40410A42FAA14F00065468D /* XCRemoteSwiftPackageReference "demucs-mlx-swift" */ = {
+		E40410A42FAA14F00065468D /* XCRemoteSwiftPackageReference "swift-stem-fission" */ = {
 			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/kylehowells/demucs-mlx-swift";
+			repositoryURL = "https://github.com/arraypress/swift-stem-fission";
 			requirement = {
 				kind = revision;
-				revision = c81c47178828db2d8bc66e64f80c745c64abdc94;
+				revision = aefc0099d514ff6b44b62f1eb44c1532ca43a19c;
 			};
 		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
-		E40410A52FAA14F00065468D /* DemucsMLX */ = {
+		E40410A52FAA14F00065468D /* StemFissionMLX */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = E40410A42FAA14F00065468D /* XCRemoteSwiftPackageReference "demucs-mlx-swift" */;
-			productName = DemucsMLX;
+			package = E40410A42FAA14F00065468D /* XCRemoteSwiftPackageReference "swift-stem-fission" */;
+			productName = StemFissionMLX;
+		};
+		D61AF1B52FAA14F00065468D /* StemFission */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = E40410A42FAA14F00065468D /* XCRemoteSwiftPackageReference "swift-stem-fission" */;
+			productName = StemFission;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

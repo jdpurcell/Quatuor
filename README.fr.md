@@ -13,13 +13,13 @@ App macOS native de séparation de stems — isole voix, batterie, basse et autr
 
 ## Fonctionnalités
 
-- **Glisser-déposer** n'importe quel fichier audio (MP3, WAV, AIFF, M4A), ou le choisir avec *Parcourir…*.
+- **Glisser-déposer** n'importe quel fichier audio (MP3, WAV, FLAC, AIFF, M4A), ou le choisir avec *Parcourir…*.
 - **Séparation accélérée GPU** via MLX sur Apple Silicon (Metal).
-- **htdemucs_ft** — le Hybrid Transformer Demucs affiné de Meta.
+- **Stem Fission Small** sépare les quatre pistes en une seule passe.
 - **Lecture multipiste synchronisée** — tous les stems au pas via `AVAudioEngine`, démarrés sur la même heure hôte.
 - **Mute / solo / volume** par stem — karaoké instantané : coupe la voix et chante dessus.
 - **Vue waveform** avec progression live et clic pour naviguer, **export MP3, WAV et FLAC** (un stem, tous les stems ou le mix actuel). Le format choisi est mémorisé entre les lancements.
-- **Mémoire adaptative** : le cache Metal de MLX est plafonné à 70 % de la mémoire disponible ; modèle et tampons sont libérés après séparation.
+- **Mémoire** — MLX limite son cache à 1 Gio pendant le traitement et libère le modèle et le cache après la séparation.
 - Anglais et français, selon la langue du système.
 
 | Prêt à séparer | Séparation |
@@ -30,7 +30,7 @@ App macOS native de séparation de stems — isole voix, batterie, basse et autr
 
 Télécharge **`Quatuor-<version>.dmg`** depuis la [dernière release](https://github.com/gwenn-ha-dev/Quatuor/releases/latest), ouvre-le et glisse Quatuor dans Applications. L'app est signée avec un Developer ID et notarisée par Apple : elle s'ouvre d'un double clic. Il faut un Mac Apple Silicon et macOS 26.4 ou plus récent.
 
-La première séparation télécharge le modèle, environ 670 Mo, depuis Hugging Face dans le cache de l'app ; les suivantes se font hors ligne.
+La première séparation télécharge environ 887 Mo depuis Hugging Face. Quatuor conserve les poids dans son dossier Application Support pour une utilisation hors ligne et les exclut des sauvegardes.
 
 Pour construire depuis les sources (le toolchain Metal est requis : `xcodebuild -downloadComponent MetalToolchain`) :
 
@@ -42,17 +42,17 @@ make package      # build/Quatuor.app
 
 ## Utilisation
 
-![La fenêtre vide : une zone de dépôt en pointillés qui dit « Glisse un fichier audio ici », les formats acceptés MP3 · WAV · AIFF · M4A et un bouton Parcourir…](docs/img/drop.fr.png)
+![La fenêtre vide : une zone de dépôt en pointillés qui dit « Glisse un fichier audio ici », les formats acceptés MP3 · WAV · FLAC · AIFF · M4A et un bouton Parcourir…](docs/img/drop.fr.png)
 
 1. Dépose un morceau sur la fenêtre. Quatuor affiche sa waveform, sa durée et sa fréquence d'échantillonnage.
 2. Clique sur **Séparer les stems**. Le morceau de 4:32 de ces captures a pris environ une minute sur un M1 Pro.
-3. Écoute le résultat, coupe ou isole des stems, puis choisis **MP3**, **WAV** ou **FLAC** et exporte un stem ou les quatre avec **Tout exporter**. **Exporter le mix** enregistre le morceau entier avec les volumes, sourdines et solos actuels. Le niveau du mix est réduit uniquement si nécessaire pour éviter la saturation ; les exports individuels et groupés conservent les niveaux d’origine. WAV et FLAC utilisent une précision PCM de 16 bits, identique aux stems générés.
+3. Écoute le résultat, coupe ou isole des stems, puis choisis **MP3**, **WAV** ou **FLAC** et exporte un stem ou les quatre avec **Tout exporter**. **Exporter le mix** enregistre le morceau entier avec les volumes, sourdines et solos actuels. Le niveau est réduit uniquement pour éviter la saturation. L’export groupé applique le même gain aux quatre stems pour préserver leur équilibre. Les exports WAV et FLAC utilisent le format PCM 16 bits.
 
 **Nouveau** ramène à la zone de dépôt ; les stems séparés sont des fichiers temporaires, supprimés quand on quitte le résultat ou l'app.
 
 ## Comment ça marche
 
-Le morceau est décodé par AVFoundation et confié à [demucs-mlx-swift](https://github.com/kylehowells/demucs-mlx-swift), un portage de Demucs sur MLX, qui exécute `htdemucs_ft` — un modèle affiné par stem — sur le GPU. Chaque stem est écrit en WAV 16 bits dans le dossier temporaire de l'app ; la lecture programme les quatre fichiers sur quatre `AVAudioPlayerNode` démarrés sur la même heure hôte, si bien que muet, solo et volume agissent sur des stems qui ne se décalent jamais. L'export MP3 encode ces WAV avec LAME ; les exports WAV et FLAC utilisent les API audio d’Apple, sans dépendance supplémentaire.
+Quatuor exécute Stem Fission Small de Meta sur le GPU avec MLX en FP16 et le réglage Medium. Chaque stem est enregistré dans un fichier WAV temporaire en virgule flottante 32 bits. Quatre instances synchronisées d’`AVAudioPlayerNode` alimentent un mélangeur suivi d’un limiteur de crête pour la lecture. L’export MP3 utilise LAME. Les exports WAV et FLAC utilisent les API audio d’Apple.
 
 `Stem`, `StemKind` et `StemPlayer` gardent leurs noms dans tout le code : *stem* est le terme audio pour une piste séparée, et il reste le mot juste quel que soit le nom de l'app.
 
@@ -87,7 +87,7 @@ L’identifiant d’équipe est déduit du certificat ; aucun compte développeu
 
 ## Dépendances
 
-- [demucs-mlx-swift](https://github.com/kylehowells/demucs-mlx-swift), au-dessus de [MLX-Swift](https://github.com/ml-explore/mlx-swift), pour l'inférence GPU. Les poids de `htdemucs_ft` sont téléchargés à la première utilisation depuis le dépôt Hugging Face `iky1e/demucs-mlx`.
+- [swift-stem-fission](https://github.com/arraypress/swift-stem-fission) avec [MLX-Swift](https://github.com/ml-explore/mlx-swift). Poids [ArrayPress](https://huggingface.co/arraypress/stems-fission/tree/main/stems-fission-small). [Stem Fission, PupuM2D, ArrayPress, MLX](Quatuor/StemFission-Licenses.txt).
 - [LAME](https://lame.sourceforge.io) 3.100 pour l'encodage MP3 (LGPL), construit depuis les sources par `make deps` et lié statiquement.
 
 Tout le reste est en frameworks Apple.

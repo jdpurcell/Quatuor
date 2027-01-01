@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Quatuor — split any song into four stems, on your Mac</title>
-<meta name="description" content="Free, open-source macOS app that splits any song into vocals, drums, bass and other instruments with Meta's htdemucs_ft model, run on the Apple Silicon GPU through MLX. Play the stems together, mute or solo them, export them as MP3.">
+<meta name="description" content="Free, open-source macOS app that splits any song into vocals, drums, bass and other instruments with Meta's Stem Fission Small model, run on the Apple Silicon GPU through MLX. Play the stems together, mute or solo them, export them as MP3.">
 <link rel="canonical" href="https://gwenn-ha-dev.github.io/Quatuor/">
 <link rel="icon" href="images/icon.png" type="image/png">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Quatuor — split any song into four stems, on your Mac">
-<meta property="og:description" content="Free, open-source macOS app that splits any song into vocals, drums, bass and other instruments with Meta's htdemucs_ft model, run on the Apple Silicon GPU through MLX. Play the stems together, mute or solo them, export them as MP3.">
+<meta property="og:description" content="Free, open-source macOS app that splits any song into vocals, drums, bass and other instruments with Meta's Stem Fission Small model, run on the Apple Silicon GPU through MLX. Play the stems together, mute or solo them, export them as MP3.">
 <meta property="og:url" content="https://gwenn-ha-dev.github.io/Quatuor/">
 <meta property="og:image" content="https://gwenn-ha-dev.github.io/Quatuor/images/social-preview.jpg">
 <meta property="og:image:width" content="1280">
@@ -19,7 +19,7 @@
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"SoftwareApplication","name":"Quatuor",
  "operatingSystem":"macOS 26.4 or later","applicationCategory":"MultimediaApplication",
- "description":"Free, open-source macOS app that splits any song into vocals, drums, bass and other instruments with Meta's htdemucs_ft model, run on the Apple Silicon GPU through MLX. Play the stems together, mute or solo them, export them as MP3.",
+ "description":"Free, open-source macOS app that splits any song into vocals, drums, bass and other instruments with Meta's Stem Fission Small model, run on the Apple Silicon GPU through MLX. Play the stems together, mute or solo them, export them as MP3.",
  "offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"license":"https://opensource.org/licenses/MIT",
  "downloadUrl":"https://github.com/gwenn-ha-dev/Quatuor/releases/latest",
  "codeRepository":"https://github.com/gwenn-ha-dev/Quatuor","image":"https://gwenn-ha-dev.github.io/Quatuor/images/stems.png"}
@@ -87,11 +87,11 @@
 <section class="wrap" style="margin-top:48px">
   <h2>Why Quatuor</h2>
   <div class="grid3">
-    <div class="card"><h3>Four stems</h3><p>Vocals, drums, bass and other, from Meta’s <code>htdemucs_ft</code> — one fine-tuned Hybrid Transformer Demucs model per stem.</p></div>
-    <div class="card"><h3>On your GPU</h3><p>MLX runs the models on the Apple Silicon GPU. The song never leaves the Mac; only the model is downloaded, once (about 670 MB).</p></div>
+    <div class="card"><h3>Four stems</h3><p>Vocals, drums, bass and other, from Meta’s Stem Fission Small in a single pass.</p></div>
+    <div class="card"><h3>On your GPU</h3><p>MLX runs the model on the Apple Silicon GPU. The song never leaves the Mac; only the model is downloaded, once (about 887 MB).</p></div>
     <div class="card"><h3>A small mixing desk</h3><p>The four stems play in lock-step. Mute, solo and set the volume of each one — mute the vocals and you have a karaoke track.</p></div>
     <div class="card"><h3>MP3 export</h3><p>One stem or all four at once, VBR V2 through LAME.</p></div>
-    <div class="card"><h3>Any audio file</h3><p>MP3, WAV, AIFF or M4A: drop it on the window or pick it with Browse….</p></div>
+    <div class="card"><h3>Any audio file</h3><p>MP3, WAV, FLAC, AIFF or M4A: drop it on the window or pick it with Browse….</p></div>
     <div class="card"><h3>Open source</h3><p>Swift 6 and SwiftUI, MIT licence. English and French, following the system language.</p></div>
   </div>
 </section>
@@ -114,7 +114,7 @@
       <p>No account, no settings. The window is a drop zone; the first separation fetches the model,
         every later one runs offline.</p>
     </div>
-    <figure class="shot"><img src="images/drop.png" alt="The empty window: a dashed drop zone saying Drop an audio file here, the formats MP3 · WAV · AIFF · M4A and a Browse… button" loading="lazy"></figure>
+    <figure class="shot"><img src="images/drop.png" alt="The empty window: a dashed drop zone saying Drop an audio file here, the formats MP3 · WAV · FLAC · AIFF · M4A and a Browse… button" loading="lazy"></figure>
   </div>
 </section>
 

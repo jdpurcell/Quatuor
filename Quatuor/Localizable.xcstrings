@@ -162,19 +162,19 @@
         }
       }
     },
-    "Chargement du modèle htdemucs_ft échoué : %@": {
+    "Chargement du modèle Stem Fission Small échoué : %@": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Loading the htdemucs_ft model failed: %@"
+            "value": "Loading the Stem Fission Small model failed: %@"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Chargement du modèle htdemucs_ft échoué : %@"
+            "value": "Chargement du modèle Stem Fission Small échoué : %@"
           }
         }
       }
@@ -554,19 +554,19 @@
         }
       }
     },
-    "htdemucs_ft · ~670 Mo · première utilisation uniquement": {
+    "Stem Fission Small · ~887 Mo · première utilisation uniquement": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "htdemucs_ft · ~670 MB · first run only"
+            "value": "Stem Fission Small · ~887 MB · first run only"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "htdemucs_ft · ~670 Mo · première utilisation uniquement"
+            "value": "Stem Fission Small · ~887 Mo · première utilisation uniquement"
           }
         }
       }
@@ -639,19 +639,19 @@
         }
       }
     },
-    "Exporte chaque stem séparément à son volume d’origine.": {
+    "Exporte les stems séparément en conservant leur équilibre.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Exports each stem separately at its original volume."
+            "value": "Exports separate stems while preserving their relative levels."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Exporte chaque stem séparément à son volume d’origine."
+            "value": "Exporte les stems séparément en conservant leur équilibre."
           }
         }
       }

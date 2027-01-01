@@ -16,40 +16,46 @@ nonisolated struct ModelDownloadProgress: Sendable {
 final class ModelManager {
     static let shared = ModelManager()
 
-    private static let repo = "iky1e/demucs-mlx"
-    private static let modelName = "htdemucs_ft"
+    private static let revision = "259647a2626b0cb7b11578d64ca9b676a3cdb8e0"
+    private static let modelName = "stems-fission-small"
     private static let files = [
-        "\(modelName).safetensors",
-        "\(modelName)_config.json"
+        (name: "encoder.safetensors", size: 806_313_000),
+        (name: "separator.safetensors", size: 80_852_200)
     ]
 
-    var modelDirectory: URL {
-        let caches = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first!
-        return caches
-            .appendingPathComponent("Quatuor", isDirectory: true)
-            .appendingPathComponent("Models", isDirectory: true)
-            .appendingPathComponent(Self.modelName, isDirectory: true)
+    let modelDirectory: URL
+
+    init(applicationSupport: URL = .applicationSupportDirectory) {
+        modelDirectory = applicationSupport.appending(path: "Quatuor/Models/\(Self.modelName)", directoryHint: .isDirectory)
     }
 
     var isModelDownloaded: Bool {
-        let fm = FileManager.default
-        return Self.files.allSatisfy { fm.fileExists(atPath: modelDirectory.appendingPathComponent($0).path) }
+        Self.files.allSatisfy { file in
+            let url = modelDirectory.appending(path: file.name)
+            return (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) == file.size
+        }
     }
 
     func ensureModel(progress: @escaping @Sendable (ModelDownloadProgress) -> Void) async throws {
         if isModelDownloaded { return }
-        try FileManager.default.createDirectory(at: modelDirectory, withIntermediateDirectories: true)
+        let fm = FileManager.default
+        var folder = modelDirectory
+        try fm.createDirectory(at: folder, withIntermediateDirectories: true)
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        try folder.setResourceValues(values)
 
-        for (index, filename) in Self.files.enumerated() {
-            let url = URL(string: "https://huggingface.co/\(Self.repo)/resolve/main/\(filename)")!
-            let destination = modelDirectory.appendingPathComponent(filename)
-
-            if FileManager.default.fileExists(atPath: destination.path) {
-                continue
+        let base = URL(string: "https://huggingface.co/arraypress/stems-fission/resolve/\(Self.revision)/")!
+        for (index, file) in Self.files.enumerated() {
+            let url = base.appending(path: "\(Self.modelName)/\(file.name)")
+            let destination = folder.appending(path: file.name)
+            if fm.fileExists(atPath: destination.path) {
+                if try destination.resourceValues(forKeys: [.fileSizeKey]).fileSize == file.size { continue }
+                try fm.removeItem(at: destination)
             }
 
             progress(ModelDownloadProgress(fileIndex: index + 1, fileCount: Self.files.count))
-            try await Self.download(from: url, to: destination, fileIndex: index + 1,
+            try await Self.download(from: url, to: destination, expectedSize: file.size, fileIndex: index + 1,
                                     fileCount: Self.files.count, progress: progress)
         }
     }
@@ -57,13 +63,14 @@ final class ModelManager {
     nonisolated static func download(
         from url: URL,
         to destination: URL,
+        expectedSize: Int,
         fileIndex: Int,
         fileCount: Int,
         progress: @escaping @Sendable (ModelDownloadProgress) -> Void
     ) async throws {
         try await withCheckedThrowingContinuation { continuation in
             let delegate = DownloadDelegate(fileIndex: fileIndex, fileCount: fileCount, progress: progress,
-                                            destination: destination) { result in
+                                            destination: destination, expectedSize: expectedSize) { result in
                 continuation.resume(with: result)
             }
             let session = URLSession(configuration: .default, delegate: delegate, delegateQueue: nil)
@@ -80,17 +87,19 @@ nonisolated final class DownloadDelegate: NSObject, URLSessionDownloadDelegate, 
     let fileCount: Int
     let progress: @Sendable (ModelDownloadProgress) -> Void
 
+    private let expectedSize: Int?
     private let destination: URL?
     private let completion: @Sendable (Result<Void, any Swift.Error>) -> Void
     private let lock = NSLock()
     private var finished = false
 
     init(fileIndex: Int, fileCount: Int, progress: @escaping @Sendable (ModelDownloadProgress) -> Void,
-         destination: URL? = nil,
+         destination: URL? = nil, expectedSize: Int? = nil,
          completion: @escaping @Sendable (Result<Void, any Swift.Error>) -> Void = { _ in }) {
         self.fileIndex = fileIndex
         self.fileCount = fileCount
         self.progress = progress
+        self.expectedSize = expectedSize
         self.destination = destination
         self.completion = completion
     }
@@ -121,6 +130,9 @@ nonisolated final class DownloadDelegate: NSObject, URLSessionDownloadDelegate, 
                 throw URLError(.badServerResponse)
             }
             guard let destination else { throw URLError(.cannotCreateFile) }
+            guard try location.resourceValues(forKeys: [.fileSizeKey]).fileSize == expectedSize else {
+                throw URLError(.cannotDecodeContentData)
+            }
             try FileManager.default.moveItem(at: location, to: destination)
             finish(.success(()))
         } catch {

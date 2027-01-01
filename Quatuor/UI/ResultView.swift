@@ -99,7 +99,7 @@ struct ResultView: View {
             } label: {
                 Label("Tout exporter", systemImage: "square.and.arrow.up")
             }
-            .help("Exporte chaque stem séparément à son volume d’origine.")
+            .help("Exporte les stems séparément en conservant leur équilibre.")
             .disabled(isExporting)
 
             if isExporting {
@@ -338,7 +338,7 @@ struct StemRowView: View {
         defer { isExporting = false; exportInProgress = false }
         do {
             try await AudioExporter.shared.export(
-                pcmFileURL: stem.pcmFileURL,
+                stem: stem,
                 suggestedName: "\(baseName) - \(stem.kind.label)",
                 format: format
             )

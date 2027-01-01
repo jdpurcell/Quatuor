@@ -1,13 +1,7 @@
-import Foundation
-import DemucsMLX
-import MLX
+import AVFoundation
+import StemFission
+import StemFissionMLX
 
-/// High-level wrapper around `DemucsSeparator` from demucs-mlx-swift.
-///
-/// - Lazily loads the htdemucs_ft model (fp16 safetensors) on first call.
-///   Weights are auto-downloaded from HuggingFace (~670 MB).
-/// - Bridges the closure-based `DemucsSeparator.separate()` API to Swift concurrency.
-/// - Writes each stem to a temporary 16-bit WAV file for playback and MP3 export.
 @MainActor
 final class SeparationPipeline {
     static let shared = SeparationPipeline()
@@ -18,85 +12,71 @@ final class SeparationPipeline {
         case unknownStem(String)
         var errorDescription: String? {
             switch self {
-            case .separatorInit(let m): String(localized: "Chargement du modèle htdemucs_ft échoué : \(m)")
+            case .separatorInit(let m): String(localized: "Chargement du modèle Stem Fission Small échoué : \(m)")
             case .inferenceFailed(let m): String(localized: "Séparation échouée : \(m)")
             case .unknownStem(let n):  String(localized: "Stem inconnu retourné par le modèle : \(n)")
             }
         }
     }
 
-    private var separator: DemucsSeparator?
-
     func run(
         source: LoadedSource,
         progress: @escaping @Sendable (Double) -> Void
     ) async throws -> SeparationResult {
-        let separator = try makeSeparator()
-        let token = DemucsCancelToken()
-
-        let previousCacheLimit = Memory.cacheLimit
-        let available = Self.availableSystemMemory()
-        if available > 0 {
-            Memory.cacheLimit = Int(Double(available) * 0.70)
-        }
-
-        defer {
-            self.separator = nil
-            Memory.clearCache()
-            Memory.cacheLimit = previousCacheLimit
-        }
-
-        let raw: DemucsSeparationResult = try await withCheckedThrowingContinuation { continuation in
-            separator.separate(
-                fileAt: source.url,
-                cancelToken: token,
-                progress: { p in
-                    progress(Double(p.fraction))
-                },
-                completion: { result in
-                    continuation.resume(with: result)
-                }
-            )
-        }
-
-        return try await Task.detached(priority: .userInitiated) {
-            try Self.writeStems(raw: raw, source: source)
-        }.value
+        defer { FissionSeparator.releaseMLXMemory() }
+        return try await Self.separate(source: source, folder: ModelManager.shared.modelDirectory, progress: progress)
     }
 
-    private func makeSeparator() throws -> DemucsSeparator {
-        if let existing = separator { return existing }
+    @concurrent
+    private static func separate(
+        source: LoadedSource, folder: URL, progress: @escaping @Sendable (Double) -> Void
+    ) async throws -> SeparationResult {
+        let separator: FissionSeparator
         do {
-            let s = try DemucsSeparator(
-                modelName: "htdemucs_ft",
-                modelDirectory: ModelManager.shared.modelDirectory
-            )
-            separator = s
-            return s
+            separator = try FissionSeparator(mlx: .small, folder: folder,
+                                            options: .init(quality: .medium, precision: .half))
         } catch {
             throw Error.separatorInit(error.localizedDescription)
         }
-    }
-
-    /// Writes each separated stem to a temporary WAV file and computes waveform peaks.
-    /// Runs off the main actor to avoid blocking the UI during file I/O.
-    nonisolated private static func writeStems(
-        raw: DemucsSeparationResult,
-        source: LoadedSource
-    ) throws -> SeparationResult {
+        let raw: FissionStems
+        do {
+            raw = try await separator.separate(contentsOf: source.url, progress: progress)
+        } catch is CancellationError {
+            throw CancellationError()
+        } catch {
+            throw Error.inferenceFailed(error.localizedDescription)
+        }
+        try Task.checkCancellation()
         let tempDir = FileManager.default.temporaryDirectory
             .appendingPathComponent("Quatuor-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: tempDir, withIntermediateDirectories: true)
 
         var stems: [SeparationResult.Stem] = []
-        for (name, audio) in raw.stems {
+        let format = AVAudioFormat(standardFormatWithSampleRate: raw.sampleRate, channels: 2)!
+        let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 8192)!
+        for stem in raw.stems {
+            let name = stem.name
             guard let kind = StemKind(fromModelKey: name) else {
                 throw Error.unknownStem(name)
             }
             let url = tempDir.appendingPathComponent("\(kind.rawValue).wav")
-            try AudioIO.writeAudio(audio, to: url, format: .wav(bitDepth: .int16))
-            let peaks = downsampledPeaks(from: audio, target: 800)
-            stems.append(.init(kind: kind, pcmFileURL: url, waveformPeaks: peaks))
+            let channels = stem.channels
+            let frames = channels[0].count
+            let file = try AVAudioFile(forWriting: url, settings: format.settings)
+            for offset in stride(from: 0, to: frames, by: Int(buffer.frameCapacity)) {
+                let count = min(frames - offset, Int(buffer.frameCapacity))
+                buffer.frameLength = AVAudioFrameCount(count)
+                for c in channels.indices {
+                    channels[c].withUnsafeBufferPointer { samples in
+                        buffer.floatChannelData![c].update(from: samples.baseAddress! + offset, count: count)
+                    }
+                }
+                try file.write(from: buffer)
+            }
+            let peaks = downsampledPeaks(from: channels, target: 800)
+            let peak = peaks.max() ?? 0
+            let waveform = peak > 0 ? peaks.map { $0 / peak } : peaks
+            stems.append(.init(kind: kind, pcmFileURL: url, waveformPeaks: waveform, peak: peak))
         }
 
         let ordered = StemKind.allCases.compactMap { kind in
@@ -105,34 +85,8 @@ final class SeparationPipeline {
         return SeparationResult(source: source, stems: ordered, tempDirectory: tempDir)
     }
 
-    /// Queries macOS Mach VM stats for free + inactive + purgeable memory.
-    nonisolated private static func availableSystemMemory() -> UInt64 {
-        var stats = vm_statistics64_data_t()
-        var count = mach_msg_type_number_t(
-            MemoryLayout<vm_statistics64_data_t>.stride / MemoryLayout<integer_t>.stride
-        )
-        let result = withUnsafeMutablePointer(to: &stats) {
-            $0.withMemoryRebound(to: integer_t.self, capacity: Int(count)) {
-                host_statistics64(mach_host_self(), HOST_VM_INFO64, $0, &count)
-            }
-        }
-        guard result == KERN_SUCCESS else {
-            return ProcessInfo.processInfo.physicalMemory / 2
-        }
-        var pageSize: vm_size_t = 0
-        guard host_page_size(mach_host_self(), &pageSize) == KERN_SUCCESS else {
-            return ProcessInfo.processInfo.physicalMemory / 2
-        }
-        return (UInt64(stats.free_count) + UInt64(stats.inactive_count) + UInt64(stats.purgeable_count))
-            * UInt64(pageSize)
-    }
-
-    nonisolated private static func downsampledPeaks(from audio: DemucsAudio, target: Int) -> [Float] {
-        let frames = audio.frameCount
-        let channels = audio.channels
-        let samples = audio.channelMajorSamples
-        guard frames > 0, target > 0 else { return [] }
-
+    nonisolated private static func downsampledPeaks(from channels: [[Float]], target: Int) -> [Float] {
+        let frames = channels[0].count
         let bucketSize = max(1, frames / target)
         var peaks: [Float] = []
         peaks.reserveCapacity(target)
@@ -141,18 +95,14 @@ final class SeparationPipeline {
         while i < frames {
             let end = min(i + bucketSize, frames)
             var maxAbs: Float = 0
-            for c in 0..<channels {
-                let base = c * frames
+            for channel in channels {
                 for f in i..<end {
-                    let s = abs(samples[base + f])
+                    let s = abs(channel[f])
                     if s > maxAbs { maxAbs = s }
                 }
             }
             peaks.append(maxAbs)
             i = end
-        }
-        if let m = peaks.max(), m > 0 {
-            peaks = peaks.map { $0 / m }
         }
         return peaks
     }

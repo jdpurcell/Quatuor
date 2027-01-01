@@ -6,6 +6,12 @@ Versioning: [SemVer](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [1.5.0] — 2026-12-31
+
+### Changed
+- Switched four-stem separation to Stem Fission Small. Quatuor keeps the 887 MB download in Application Support for offline use.
+- Temporary stems use 32-bit float WAVs. Playback limits peaks and exports reduce gain only when needed to avoid clipping.
+
 ## [1.4.0] — 2026-11-22
 
 ### Added
@@ -113,7 +119,8 @@ Stem, with another bundle identifier: Quatuor installs beside Stem, not over it.
 ### Fixed
 - A crash at the end of some MP3 files; temporary WAV files are cleaned up (1.2.0).
 
-[Unreleased]: https://github.com/gwenn-ha-dev/Quatuor/compare/v1.4.0...HEAD
+[Unreleased]: https://github.com/gwenn-ha-dev/Quatuor/compare/v1.5.0...HEAD
+[1.5.0]: https://github.com/gwenn-ha-dev/Quatuor/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/gwenn-ha-dev/Quatuor/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/gwenn-ha-dev/Quatuor/releases/tag/v1.3.0
 [1.2.0]: https://github.com/gwenn-ha-dev/Quatuor/tree/v1.2.0

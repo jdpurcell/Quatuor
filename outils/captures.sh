@@ -10,7 +10,7 @@
 # Nothing can click in the app (no Accessibility), so each view is reached at
 # launch: the file is handed over with `open -a`, and the
 # launch key `-open.separate YES` starts the separation without the button.
-# The model (~670 MB) is downloaded on the first separation, then cached.
+# The model (~887 MB) is downloaded on the first separation, then stored in Application Support.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 capturer=${CHARTE:-../../Charte}/outils/capturer.sh

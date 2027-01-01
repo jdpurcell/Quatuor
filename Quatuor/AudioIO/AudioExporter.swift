@@ -30,12 +30,12 @@ final class AudioExporter {
         let gain: Float
     }
 
-    func export(pcmFileURL: URL, suggestedName: String, format: ExportFormat) async throws {
+    func export(stem: SeparationResult.Stem, suggestedName: String, format: ExportFormat) async throws {
         let destination = try await pickDestination(name: suggestedName, format: format)
         let scoped = destination.startAccessingSecurityScopedResource()
         defer { if scoped { destination.stopAccessingSecurityScopedResource() } }
         try await Task.detached(priority: .userInitiated) {
-            try await Self.encode(pcmFileURL: pcmFileURL, to: destination, format: format)
+            try await Self.encode(pcmFileURL: stem.pcmFileURL, to: destination, format: format, peak: stem.peak)
         }.value
     }
 
@@ -48,6 +48,8 @@ final class AudioExporter {
         guard await panel.begin() == .OK, let folder = panel.url else { throw Error.userCancelled }
         let scoped = folder.startAccessingSecurityScopedResource()
         defer { if scoped { folder.stopAccessingSecurityScopedResource() } }
+        // One gain keeps batch exports in balance when recombined.
+        let peak = stems.map(\.peak).max() ?? 0
         let files = stems.map { stem in
             (stem.pcmFileURL, folder.appendingPathComponent("\(baseName) - \(stem.kind.label).\(format.rawValue)"))
         }
@@ -61,7 +63,7 @@ final class AudioExporter {
         }
         try await Task.detached(priority: .userInitiated) {
             for (source, destination) in files {
-                try await Self.encode(pcmFileURL: source, to: destination, format: format)
+                try await Self.encode(pcmFileURL: source, to: destination, format: format, peak: peak)
             }
         }.value
     }
@@ -88,13 +90,14 @@ final class AudioExporter {
         return url
     }
 
-    /// WAV and FLAC preserve the 16-bit precision of the generated stems.
-    nonisolated static func encode(pcmFileURL: URL, to destination: URL, format: ExportFormat) async throws {
+    /// Keep over-range samples in float until gain has been applied.
+    nonisolated static func encode(pcmFileURL: URL, to destination: URL, format: ExportFormat, peak: Float = 1) async throws {
+        let gain: Float = peak > 1 ? 1 / peak : 1
         if format == .mp3 {
-            try await MP3Encoder.shared.encode(pcmFileURL: pcmFileURL, to: destination)
+            try await MP3Encoder.shared.encode(pcmFileURL: pcmFileURL, to: destination, gain: gain)
             return
         }
-        let source = try AVAudioFile(forReading: pcmFileURL, commonFormat: .pcmFormatInt16, interleaved: true)
+        let source = try AVAudioFile(forReading: pcmFileURL)
         let pcm = source.processingFormat
         var settings: [String: Any] = [
             AVFormatIDKey: format == .flac ? kAudioFormatFLAC : kAudioFormatLinearPCM,
@@ -108,15 +111,20 @@ final class AudioExporter {
             settings[AVLinearPCMIsFloatKey] = false
             settings[AVLinearPCMIsBigEndianKey] = false
         }
+        // The FLAC encoder chooses 24 bits for float input even with a 16-bit hint.
         let output = try AVAudioFile(forWriting: destination, settings: settings,
                                      commonFormat: .pcmFormatInt16, interleaved: true)
-        guard let buffer = AVAudioPCMBuffer(pcmFormat: pcm, frameCapacity: 8192) else {
+        guard let converter = AVAudioConverter(from: pcm, to: output.processingFormat),
+              let buffer = AVAudioPCMBuffer(pcmFormat: pcm, frameCapacity: 8192),
+              let converted = AVAudioPCMBuffer(pcmFormat: output.processingFormat, frameCapacity: 8192) else {
             throw Error.incompatibleAudio
         }
         while source.framePosition < source.length {
             try source.read(into: buffer)
             guard buffer.frameLength > 0 else { break }
-            try output.write(from: buffer)
+            buffer.applyGain(gain)
+            try converter.convert(to: converted, from: buffer)
+            try output.write(from: converted)
         }
     }
 
@@ -176,12 +184,19 @@ final class AudioExporter {
         while source.framePosition < source.length {
             try source.read(into: sum)
             guard sum.frameLength > 0 else { break }
-            for channel in 0..<Int(pcm.channelCount) {
-                for frame in 0..<Int(sum.frameLength) {
-                    sum.floatChannelData![channel][frame] *= gain
-                }
-            }
+            sum.applyGain(gain)
             try output.write(from: sum)
+        }
+    }
+}
+
+extension AVAudioPCMBuffer {
+    nonisolated func applyGain(_ gain: Float) {
+        guard gain != 1 else { return }
+        for channel in 0..<Int(format.channelCount) {
+            for frame in 0..<Int(frameLength) {
+                floatChannelData![channel][frame] *= gain
+            }
         }
     }
 }

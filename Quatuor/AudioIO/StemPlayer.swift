@@ -37,11 +37,21 @@ final class StemPlayer {
     func load(stems: [SeparationResult.Stem]) {
         unload()
 
+        // Live mute, solo and volume changes can push the sum above full scale.
+        let mixer = AVAudioMixerNode()
+        let limiter = AVAudioUnitEffect(audioComponentDescription: AudioComponentDescription(
+            componentType: kAudioUnitType_Effect, componentSubType: kAudioUnitSubType_PeakLimiter,
+            componentManufacturer: kAudioUnitManufacturer_Apple, componentFlags: 0, componentFlagsMask: 0))
+        engine.attach(mixer)
+        engine.attach(limiter)
+        engine.connect(mixer, to: limiter, format: nil)
+        engine.connect(limiter, to: engine.mainMixerNode, format: nil)
+
         for stem in stems {
             guard let file = try? AVAudioFile(forReading: stem.pcmFileURL) else { continue }
             let node = AVAudioPlayerNode()
             engine.attach(node)
-            engine.connect(node, to: engine.mainMixerNode, format: file.processingFormat)
+            engine.connect(node, to: mixer, format: file.processingFormat)
             playerNodes[stem.id] = node
             audioFiles[stem.id] = file
             tracks[stem.id] = TrackState()

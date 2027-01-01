@@ -21,7 +21,7 @@ final class MP3Encoder {
     }
 
     /// Internal rather than private so the test suite can encode without a save panel.
-    nonisolated func encode(pcmFileURL: URL, to destination: URL) async throws {
+    nonisolated func encode(pcmFileURL: URL, to destination: URL, gain: Float = 1) async throws {
         let sourceFile = try AVAudioFile(forReading: pcmFileURL)
         let format = sourceFile.processingFormat
         let sampleRate = Int32(format.sampleRate)
@@ -60,6 +60,7 @@ final class MP3Encoder {
             let frames = Int32(buffer.frameLength)
             guard frames > 0 else { break }
 
+            buffer.applyGain(gain)
             let left = buffer.floatChannelData![0]
             let right = channels > 1 ? buffer.floatChannelData![1] : left
 

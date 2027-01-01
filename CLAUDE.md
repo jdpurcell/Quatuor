@@ -57,12 +57,12 @@ the `Makefile`. It is the same interface in every project here.
   Xcode signs it "Apple Development"; `make sign` re-signs it with the Developer ID,
   hardened runtime, keeping its entitlements (sandbox, user-selected files,
   bookmarks, network client — the model download). The resource bundles
-  (`mlx-swift_Cmlx.bundle` with `default.metallib`, swift-crypto, swift-transformers)
+  (`mlx-swift_Cmlx.bundle` with `default.metallib`)
   hold no code and stay sealed by the app's signature: `codesign --verify --strict`
   passes.
 - `make shots` (`outils/captures.sh`) downloads a CC0 song from Wikimedia Commons
   into `build/captures/`, opens it with `open -a`, and reaches the result screen with
-  the launch key `-open.separate YES`. It needs the model (~670 MB), downloaded on the
+  the launch key `-open.separate YES`. It needs the model (~887 MB), downloaded on the
   first separation into the app's container. Never use a song under copyright.
 
 ## Layout

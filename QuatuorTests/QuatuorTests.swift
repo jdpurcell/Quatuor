@@ -37,7 +37,7 @@ private func makeSineWAV(
 @Suite("Stem kinds")
 struct StemKindTests {
 
-    /// htdemucs returns its keys in whatever case it pleases; the mapping absorbs that.
+    /// Model keys are matched case-insensitively.
     @Test func matchesModelKeysWhateverTheirCase() {
         #expect(StemKind(fromModelKey: "vocals") == .vocals)
         #expect(StemKind(fromModelKey: "Drums") == .drums)
@@ -166,7 +166,7 @@ struct SeparationResultTests {
         )
         let result = SeparationResult(
             source: source,
-            stems: [.init(kind: .vocals, pcmFileURL: stemFile, waveformPeaks: [0, 1])],
+            stems: [.init(kind: .vocals, pcmFileURL: stemFile, waveformPeaks: [0, 1], peak: 1)],
             tempDirectory: tempDir
         )
 
@@ -223,6 +223,21 @@ struct AudioExporterTests {
         }
     }
 
+    @Test(arguments: [ExportFormat.wav, .flac])
+    func attenuatesBeforeIntegerConversion(_ format: ExportFormat) async throws {
+        let source = try makeSineWAV(seconds: 0.5, amplitude: 1.5)
+        let output = FileManager.default.temporaryDirectory.appending(path: "\(UUID()).\(format.rawValue)")
+        defer {
+            try? FileManager.default.removeItem(at: source)
+            try? FileManager.default.removeItem(at: output)
+        }
+        try await AudioExporter.encode(pcmFileURL: source, to: output, format: format, peak: 2)
+        let (_, original) = try readSamples(source)
+        let (_, actual) = try readSamples(output)
+        let error = zip(original[0], actual[0]).map { abs($0 / 2 - $1) }.max()!
+        #expect(error <= 1 / Float(32768))
+    }
+
     @Test func mixHonorsGainsAndSilenceAcrossChunks() throws {
         let source = try makeSineWAV(seconds: 0.5, amplitude: 0.4)
         let mix = source.deletingLastPathComponent().appendingPathComponent("mix-\(UUID().uuidString).wav")
@@ -268,6 +283,26 @@ struct AudioExporterTests {
         #expect(StemPlayer.effectiveVolume(track: .init(volume: 0.3), hasSolo: true) == 0)
         #expect(StemPlayer.effectiveVolume(track: .init(isSoloed: true, volume: 0.7), hasSolo: true) == 0.7)
     }
+}
+
+@MainActor
+@Test func modelRequiresBothCompleteFilesAndReusesThemOnRelaunch() async throws {
+    let root = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: root) }
+    let manager = ModelManager(applicationSupport: root)
+    try FileManager.default.createDirectory(at: manager.modelDirectory, withIntermediateDirectories: true)
+    // Sparse files simulate installed weights without downloading them.
+    for (name, size) in [("encoder", 806_313_000), ("separator", 80_852_200)] {
+        let url = manager.modelDirectory.appending(path: "\(name).safetensors")
+        try Data([0]).write(to: url)
+        #expect(!manager.isModelDownloaded)
+        let file = try FileHandle(forWritingTo: url)
+        try file.truncate(atOffset: UInt64(size))
+        try file.close()
+    }
+    let relaunched = ModelManager(applicationSupport: root)
+    try #require(relaunched.isModelDownloaded)
+    try await relaunched.ensureModel { _ in Issue.record("Unexpected download") }
 }
 
 @Suite("Model download progress")
@@ -330,7 +365,7 @@ struct StemPlayerSeekTests {
             try? FileManager.default.removeItem(at: url)
         }
         let stems = StemKind.allCases.map {
-            SeparationResult.Stem(kind: $0, pcmFileURL: url, waveformPeaks: [])
+            SeparationResult.Stem(kind: $0, pcmFileURL: url, waveformPeaks: [], peak: 1)
         }
         player.load(stems: stems)
         player.togglePlayPause()
